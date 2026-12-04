@@ -1,0 +1,275 @@
+
+/* ---------- Pincode section ---------- */
+
+.pincode-section {
+  background-color: #eaf3ed;
+  border: 1px solid #d3e4d9;
+  border-radius: 14px;
+  padding: 16px 24px;
+  margin-bottom: 18px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pincode-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+/* Left content */
+
+.pin-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pin-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b4d32;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(27, 77, 50, 0.12);
+}
+
+/* Heading and description alignment */
+
+.pin-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.pin-left h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1b4d32;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.pin-left p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #5b6b60;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* Right input */
+
+.pin-right {
+  display: flex;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d5ddd7;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pin-right:focus-within {
+  border-color: #1b4d32;
+  box-shadow: 0 0 0 3px rgba(27, 77, 50, 0.14);
+}
+
+.pin-right.has-error {
+  border-color: #b3261e;
+}
+
+.pin-right.has-error:focus-within {
+  box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.14);
+}
+
+.pin-right input {
+  border: none;
+  padding: 11px 14px;
+  outline: none;
+  font-size: 14px;
+  width: 210px;
+  background: transparent;
+  color: #1e2923;
+}
+
+.pin-right input::placeholder {
+  color: #9aa59e;
+}
+
+.check-btn {
+  background-color: #1b4d32;
+  color: #fff;
+  border: none;
+  padding: 0 22px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.check-btn:hover {
+  background-color: #266b44;
+}
+
+/* Status message */
+
+.pin-status {
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pin-status.error {
+  color: #b3261e;
+}
+
+.pin-status.success {
+  color: #1b4d32;
+}
+
+/* ---------- Search bar ---------- */
+
+.search-bar-wrapper {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #d5ddd7;
+  padding: 6px 8px 6px 12px;
+  margin-bottom: 30px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-bar-wrapper:focus-within {
+  border-color: #1b4d32;
+  box-shadow: 0 0 0 3px rgba(27, 77, 50, 0.12);
+}
+
+.search-icon {
+  display: grid;
+  place-items: center;
+  color: #6b7a70;
+  flex-shrink: 0;
+}
+
+.search-bar-wrapper input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding: 10px 12px;
+  font-size: 15px;
+  outline: none;
+  background: transparent;
+  color: #1e2923;
+}
+
+.search-bar-wrapper input::placeholder {
+  color: #9aa59e;
+}
+
+.search-clear-btn {
+  background: none;
+  border: none;
+  color: #8a968e;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.search-clear-btn:hover {
+  background: #f0f3f1;
+  color: #1b4d32;
+}
+
+.search-submit-btn {
+  background-color: #1b4d32;
+  color: #fff;
+  border: none;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.search-submit-btn:hover {
+  background-color: #266b44;
+}
+
+/* Focus accessibility */
+
+.check-btn:focus-visible,
+.search-submit-btn:focus-visible,
+.search-clear-btn:focus-visible {
+  outline: 2px solid #f5c542;
+  outline-offset: -2px;
+}
+
+/* ---------- Mobile responsive ---------- */
+
+@media (max-width: 768px) {
+  .pincode-section {
+    padding: 14px 16px;
+  }
+
+  .pincode-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pin-left {
+    width: 100%;
+  }
+
+  .pin-right {
+    width: 100%;
+  }
+
+  .pin-right input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .check-btn {
+    padding: 0 18px;
+  }
+
+  .search-submit-btn {
+    padding: 10px 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pin-left {
+    gap: 10px;
+  }
+
+  .pin-left h3 {
+    font-size: 14px;
+  }
+
+  .pin-left p {
+    font-size: 11px;
+  }
+
+  .search-submit-btn {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+}

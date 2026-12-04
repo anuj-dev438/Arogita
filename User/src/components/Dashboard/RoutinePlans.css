@@ -1,0 +1,256 @@
+
+/* =====================================
+   ROUTINE PLANS SECTION
+===================================== */
+
+.routine-section {
+  width: 100%;
+  margin: 0 auto 40px;
+  box-sizing: border-box;
+  scroll-margin-top: 100px;
+}
+
+/* Section Heading */
+
+.routine-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 22px;
+}
+
+.routine-heading h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1b4d32;
+  margin: 0 0 5px;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.sub-heading {
+  font-size: 13px;
+  color: #666666;
+  margin: 0;
+  text-align: left;
+  line-height: 1.6;
+}
+
+/* =====================================
+   ROUTINE CARDS GRID
+===================================== */
+
+.routine-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+/* Common Card Style */
+
+.routine-card {
+  border-radius: 16px;
+  padding: 24px;
+  min-height: 155px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.routine-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(27, 77, 50, 0.10);
+}
+
+/* First Card - Light Pastel Green */
+
+.routine-card-green {
+  background-color: #eaf3ed;
+  border: 1px solid #d5e6dc;
+}
+
+.routine-card-green h3 {
+  color: #1b4d32;
+}
+
+.routine-card-green p {
+  color: #52665a;
+}
+
+.routine-card-green .routine-link {
+  color: #1b4d32;
+}
+
+/* Other Cards - White */
+
+.routine-card-white {
+  background-color: #ffffff;
+  border: 1px solid #e3eae5;
+}
+
+.routine-card-white h3 {
+  color: #1b4d32;
+}
+
+.routine-card-white p {
+  color: #4f5d55;
+}
+
+.routine-card-white .routine-link {
+  color: #1b4d32;
+}
+
+/* Card Content */
+
+.routine-card-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.routine-card h3 {
+  margin: 0 0 9px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.routine-card p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+  text-align: left;
+}
+
+/* Card Link */
+
+.routine-link {
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: gap 0.2s ease;
+}
+
+.routine-link:hover {
+  gap: 10px;
+  text-decoration: underline;
+}
+
+.routine-link span {
+  font-size: 17px;
+}
+
+/* =====================================
+   DELIVERY NOTICE
+===================================== */
+
+.delivery-notice {
+  background-color: #fdf6dc;
+  border: 1px solid #f5e5ad;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #735100;
+  font-weight: 500;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.notice-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.delivery-notice p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* =====================================
+   TABLET RESPONSIVE
+===================================== */
+
+@media (max-width: 900px) {
+  .routine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .routine-card {
+    padding: 21px;
+  }
+}
+
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 520px) {
+  .routine-section {
+    margin-bottom: 30px;
+  }
+
+  .routine-heading {
+    margin-bottom: 18px;
+  }
+
+  .routine-heading h2 {
+    font-size: 21px;
+  }
+
+  .sub-heading {
+    font-size: 12px;
+  }
+
+  .routine-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .routine-card {
+    min-height: 140px;
+    padding: 20px;
+    border-radius: 14px;
+  }
+
+  .routine-card h3 {
+    font-size: 17px;
+  }
+
+  .routine-card p {
+    font-size: 13px;
+  }
+
+  .routine-link {
+    font-size: 13px;
+  }
+
+  .delivery-notice {
+    padding: 13px 14px;
+    align-items: flex-start;
+    font-size: 12px;
+    gap: 10px;
+  }
+
+  .notice-icon {
+    font-size: 17px;
+  }
+}

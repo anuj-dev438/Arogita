@@ -1,0 +1,289 @@
+
+/* =====================================
+   THREE STEPS SECTION
+===================================== */
+
+.steps-section {
+  width: 100%;
+  margin: 0 auto 40px;
+  box-sizing: border-box;
+  scroll-margin-top: 100px;
+}
+
+/* Section Heading */
+
+.steps-heading {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  margin-bottom: 24px;
+}
+
+.steps-heading h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1b4d32;
+  margin: 0 0 6px;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.steps-heading p {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+  text-align: left;
+  line-height: 1.6;
+}
+
+/* Steps Grid */
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+}
+
+/* Individual Step Card */
+
+.step-card {
+  background: #ffffff;
+  border: 1px solid #e3eae5;
+  border-radius: 14px;
+  padding: 22px 18px;
+  min-height: 125px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.step-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(27, 77, 50, 0.08);
+}
+
+/* Step Number */
+
+.step-number {
+  background-color: #eaf3ed;
+  color: #1b4d32;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+/* Step Content */
+
+.step-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+}
+
+.step-content h4 {
+  margin: 2px 0 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1b4d32;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.step-content p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #666;
+  text-align: left;
+}
+
+/* Arrow Between Cards */
+
+.step-arrow {
+  color: #1b4d32;
+  font-size: 25px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* =====================================
+   BOTTOM CTA BANNER
+===================================== */
+
+.bottom-cta {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #1b4d32;
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  color: #ffffff;
+}
+
+/* CTA Content */
+
+.cta-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.cta-content h2 {
+  margin: 0 0 7px;
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: left;
+}
+
+.cta-content p {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #cbdad1;
+  text-align: left;
+}
+
+/* CTA Button */
+
+.btn-yellow {
+  background-color: #ffcc00;
+  color: #1b4d32;
+  border: none;
+  padding: 13px 22px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-yellow:hover {
+  background-color: #f2bd00;
+  transform: translateY(-2px);
+}
+
+.btn-yellow:active {
+  transform: scale(0.97);
+}
+
+.btn-yellow span {
+  font-size: 18px;
+}
+
+/* =====================================
+   TABLET RESPONSIVE
+===================================== */
+
+@media (max-width: 900px) {
+  .steps-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .step-arrow {
+    transform: rotate(90deg);
+    font-size: 22px;
+  }
+
+  .step-card {
+    min-height: auto;
+    padding: 20px;
+  }
+}
+
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 520px) {
+  .steps-section {
+    margin-bottom: 30px;
+  }
+
+  .steps-heading {
+    margin-bottom: 18px;
+  }
+
+  .steps-heading h2 {
+    font-size: 21px;
+  }
+
+  .steps-heading p {
+    font-size: 12px;
+  }
+
+  .steps-grid {
+    gap: 10px;
+  }
+
+  .step-card {
+    padding: 17px;
+    gap: 12px;
+    border-radius: 12px;
+  }
+
+  .step-number {
+    width: 33px;
+    height: 33px;
+    min-width: 33px;
+    font-size: 14px;
+  }
+
+  .step-content h4 {
+    font-size: 14px;
+  }
+
+  .step-content p {
+    font-size: 12px;
+  }
+
+  .bottom-cta {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 23px 20px;
+    gap: 18px;
+    border-radius: 14px;
+  }
+
+  .cta-content h2 {
+    font-size: 19px;
+  }
+
+  .cta-content p {
+    font-size: 12px;
+  }
+
+  .btn-yellow {
+    width: 100%;
+    padding: 13px 18px;
+  }
+}
