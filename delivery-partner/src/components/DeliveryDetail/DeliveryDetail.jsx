@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-
+import { deliverJob } from '../../services/deliveryService';
 import {
   ArrowLeft,
   MapPin,
@@ -20,9 +20,21 @@ const DeliveryDetail = () => {
   // Selected delivery from Today's Deliveries
   const delivery = location.state?.delivery;
 
-  const [deliveryStatus, setDeliveryStatus] = useState(
-    delivery?.status || 'Pending'
+  const [deliveryStatus] = useState(
+    delivery?.displayStatus || delivery?.status || 'Pending'
   );
+  const [submitting, setSubmitting] = useState(false);
+
+  const fullAddress = delivery?.address
+    ? [
+        delivery.address.line1,
+        delivery.address.line2,
+        delivery.address.landmark,
+        delivery.address.city,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '';
 
   // Status styles
   const statusStyles = {
@@ -34,7 +46,7 @@ const DeliveryDetail = () => {
 
   // Navigate to Google Maps
   const handleNavigate = () => {
-    const address = encodeURIComponent(delivery.address);
+    const address = encodeURIComponent(fullAddress);
 
     window.open(
       `https://www.google.com/maps/search/?api=1&query=${address}`,
@@ -44,11 +56,26 @@ const DeliveryDetail = () => {
   };
 
   // Mark as delivered
- const handleDelivered = () => {
-  navigate('/Complete-delivery', {
-    state: { delivery },
-  });
-};
+  const handleDelivered = async () => {
+    setSubmitting(true);
+    try {
+      const res = await deliverJob(delivery.id, {});
+      navigate('/Complete-delivery', {
+        state: {
+          delivery,
+          completedAt:
+            res.data?.deliveredAt || res.data?.completionSummary?.deliveredAt,
+        },
+      });
+    } catch (err) {
+      alert(err.message);
+      if (err.status === 401) {
+        navigate('/login');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   // Redirect to Can't Deliver page
   const handleUnavailable = () => {
@@ -107,7 +134,7 @@ const DeliveryDetail = () => {
           </h1>
 
           <p className="text-sm text-gray-500 mt-2">
-            Delivery #{delivery.id}
+            Delivery #{delivery.stopNumber}
           </p>
 
         </div>
@@ -132,7 +159,7 @@ const DeliveryDetail = () => {
                 </p>
 
                 <h3 className="text-lg font-bold text-[#1e2532]">
-                  {delivery.customerName}
+                  {delivery.customer?.name}
                 </h3>
 
               </div>
@@ -152,7 +179,7 @@ const DeliveryDetail = () => {
                   </p>
 
                   <p className="text-sm text-gray-700 leading-6">
-                    {delivery.address}
+                    {fullAddress}
                   </p>
 
                 </div>
@@ -206,7 +233,7 @@ const DeliveryDetail = () => {
                     </p>
 
                     <p className="text-sm text-gray-600 mt-1 leading-6">
-                      {delivery.items}
+                      {delivery.itemsSummary}
                     </p>
 
                   </div>
@@ -231,11 +258,11 @@ const DeliveryDetail = () => {
 
               <span
                 className={`inline-block px-4 py-2 rounded-full text-xs font-bold ${
-                  statusStyles[deliveryStatus] ||
+                  statusStyles[delivery.displayStatus || deliveryStatus] ||
                   'bg-gray-100 text-gray-700'
                 }`}
               >
-                {deliveryStatus}
+                {delivery.displayStatus || deliveryStatus}
               </span>
 
               <div className="border-t border-gray-100 mt-5 pt-5">
@@ -245,7 +272,7 @@ const DeliveryDetail = () => {
                 </p>
 
                 <p className="text-sm font-semibold text-[#1e2532]">
-                  {delivery.areaId}
+                  {delivery.zone}
                 </p>
 
               </div>
@@ -263,19 +290,21 @@ const DeliveryDetail = () => {
               <button
                 onClick={handleDelivered}
                 disabled={
+                  submitting ||
                   deliveryStatus === 'Delivered' ||
                   deliveryStatus === 'Unavailable'
                 }
                 className="w-full flex items-center justify-center gap-2 bg-[#2f6647] hover:bg-[#255339] disabled:opacity-50 disabled:cursor-not-allowed text-white py-3.5 rounded-xl text-sm font-bold transition-colors"
               >
                 <CheckCircle size={18} />
-                Mark as delivered
+                {submitting ? 'Marking delivered...' : 'Mark as delivered'}
               </button>
 
               {/* Can't Deliver */}
               <button
                 onClick={handleUnavailable}
                 disabled={
+                  submitting ||
                   deliveryStatus === 'Delivered' ||
                   deliveryStatus === 'Unavailable'
                 }

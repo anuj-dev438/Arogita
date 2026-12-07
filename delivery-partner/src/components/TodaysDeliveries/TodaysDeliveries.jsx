@@ -1,7 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { deliveriesPageData } from '../../Data/deliveriesData';
+import { getTodayDeliveries } from '../../services/deliveryService';
 
 const statusBadgeStyles = {
   Next: 'bg-[#f4f1d6] text-[#6d6219]',
@@ -11,26 +11,39 @@ const statusBadgeStyles = {
 };
 
 const TodaysDeliveries = () => {
-  const navigate = useNavigate();
+const navigate = useNavigate();
+const [data, setData] = useState(null);
+const [selectedArea, setSelectedArea] = useState('ALL');
+const [loading, setLoading] = useState(true);
 
-  const {
-    greeting,
-    progressPercentage,
-    stats,
-    areas,
-    deliveries,
-  } = deliveriesPageData;
+useEffect(() => {
+  getTodayDeliveries()
+    .then((res) => setData(res.data))
+    .catch(() => navigate('/login'))
+    .finally(() => setLoading(false));
+}, [navigate]);
 
-  const [selectedArea, setSelectedArea] = useState(areas[0]?.id);
+if (loading) return <div className="p-8 text-center">Loading today's deliveries...</div>;
+if (!data) return null;
 
-  const filteredDeliveries = deliveries.filter(
-    (delivery) => delivery.areaId === selectedArea
-  );
+const stats = [
+  { id: 1, value: data.summary.assigned, label: 'Assigned' },
+  { id: 2, value: data.summary.delivered, label: 'Delivered' },
+  { id: 3, value: data.summary.failed, label: 'Failed' },
+  { id: 4, value: data.summary.pending, label: 'Pending' },
+];
 
- const handleDeliveryClick = (delivery) => {
+const progressPercentage = data.summary.completionPercentage;
+const areas = data.zones || [];
+const filteredDeliveries =
+  selectedArea === 'ALL'
+    ? data.stops
+    : data.stops.filter((s) => s.zone === selectedArea);
+
+const handleDeliveryClick = (delivery) => {
   navigate('/Delivery-details', {
     state: {
-      delivery: delivery,
+      delivery,
     },
   });
 };
@@ -47,7 +60,7 @@ const TodaysDeliveries = () => {
           </h1>
 
           <p className="text-sm text-gray-500 mt-1">
-            {greeting}
+            {data.date}
           </p>
         </div>
 
@@ -73,7 +86,7 @@ const TodaysDeliveries = () => {
         <div className="mb-7">
           <div className="flex items-center justify-between text-xs font-bold mb-2">
             <span className="text-[#1e2532]">
-              Target: all delivered by 9:00 AM
+              Target: all delivered by {data.targetBy || '9:00 AM'}
             </span>
 
             <span className="text-[#1b462d]">
@@ -91,13 +104,24 @@ const TodaysDeliveries = () => {
 
         {/* Area Filters */}
         <div className="flex flex-wrap items-center gap-2.5 mb-6">
+          <button
+            onClick={() => setSelectedArea('ALL')}
+            className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              selectedArea === 'ALL'
+                ? 'bg-[#1e2532] text-white'
+                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            All · {data.stops.length}
+          </button>
+
           {areas.map((area) => {
-            const isActive = selectedArea === area.id;
+            const isActive = selectedArea === area.name;
 
             return (
               <button
-                key={area.id}
-                onClick={() => setSelectedArea(area.id)}
+                key={area.name}
+                onClick={() => setSelectedArea(area.name)}
                 className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[#1e2532] text-white'
@@ -114,11 +138,11 @@ const TodaysDeliveries = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
           {filteredDeliveries.map((item) => {
-            const isNext = item.status === 'Next';
+            const isNext = item.isNext;
 
             return (
               <div
-                key={`${item.areaId}-${item.id}`}
+                key={item.id}
                 onClick={() => handleDeliveryClick(item)}
                 role="button"
                 tabIndex={0}
@@ -141,11 +165,11 @@ const TodaysDeliveries = () => {
                         : 'bg-[#ebeae4] text-[#4b5563]'
                     }`}
                   >
-                    {item.id}
+                    {item.stopNumber}
                   </span>
 
                   <h3 className="text-[15px] font-bold text-[#1e2532] text-left">
-                    {item.customerName}
+                    {item.customer?.name || 'Customer'}
                   </h3>
 
                 </div>
@@ -154,22 +178,24 @@ const TodaysDeliveries = () => {
                 <div className="mb-3 text-left">
                   <span
                     className={`inline-block text-[11px] font-semibold px-3 py-1 rounded-full ${
-                      statusBadgeStyles[item.status] ||
+                      statusBadgeStyles[item.displayStatus] ||
                       'bg-gray-100 text-gray-700'
                     }`}
                   >
-                    {item.status}
+                    {item.displayStatus}
                   </span>
                 </div>
 
                 {/* Address */}
                 <p className="text-xs text-gray-500 mb-1.5 text-left">
-                  {item.address}
+                  {[item.address?.line1, item.address?.line2, item.address?.city]
+                    .filter(Boolean)
+                    .join(', ')}
                 </p>
 
                 {/* Items */}
                 <p className="text-xs font-semibold text-[#1e2532] text-left">
-                  {item.items}
+                  {item.itemsSummary}
                 </p>
 
                 <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end">

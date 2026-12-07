@@ -9,7 +9,7 @@ import DeliveryDetail from './components/DeliveryDetail/DeliveryDetail';
 import CantDeliver from './components/CantDeliver/CantDeliver';
 import DeliveryComplete from './components/DeliveryComplete/DeliveryComplete';
 import './App.css';
-
+import Login from './components/Login/Login';
 function App() {
   return (
     <div className="app">
@@ -41,6 +41,8 @@ function App() {
 
 </>}
   />
+
+  <Route path="/login" element={<Login />} />
 
   <Route path='/Complete-delivery' element={
     <>

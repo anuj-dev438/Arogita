@@ -1,13 +1,11 @@
 export const cantDeliverData = {
-  summary: "Priya S. · Stop 1 · Cow Milk × 2 · Dahi × 1",
-  defaultReasonId: "customer-unavailable",
+  defaultReasonId: "CUSTOMER_UNAVAILABLE",
   reasons: [
-    { id: "customer-unavailable", label: "Customer unavailable" },
-    { id: "address-issue", label: "Address issue / can't find" },
-    { id: "gate-closed", label: "Gate / building closed" },
-    { id: "damaged-stock", label: "Damaged stock" },
-    { id: "other", label: "Other" },
+    { id: "CUSTOMER_UNAVAILABLE", label: "Customer unavailable" },
+    { id: "ADDRESS_ISSUE", label: "Address issue / can't find" },
+    { id: "GATE_CLOSED", label: "Gate / building closed" },
+    { id: "DAMAGED_STOCK", label: "Damaged stock" },
+    { id: "OTHER", label: "Other" },
   ],
   notePlaceholder: "Rang bell twice, no answer. Called — not reachable.",
-  recordedTime: "7:18 AM",
 };

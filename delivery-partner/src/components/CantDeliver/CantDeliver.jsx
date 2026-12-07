@@ -1,27 +1,56 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 import { cantDeliverData } from '../../Data/cantDeliverData';
+import { failJob } from '../../services/deliveryService';
 
 const CantDeliver = ({ onSubmitFailed }) => {
-  const { summary, defaultReasonId, reasons, notePlaceholder, recordedTime } = cantDeliverData;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const delivery = location.state?.delivery;
+  const { defaultReasonId, reasons, notePlaceholder } = cantDeliverData;
 
   const [selectedReason, setSelectedReason] = useState(defaultReasonId);
   const [note, setNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [recordedTimeText] = useState(() =>
+    new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  );
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = {
-      reasonId: selectedReason,
-      note: note.trim(),
-      recordedTime,
-    };
-
     if (onSubmitFailed) {
-      onSubmitFailed(payload);
-    } else {
-      console.log('Submitted failed delivery:', payload);
+      onSubmitFailed({
+        reasonCode: selectedReason,
+        note: note.trim(),
+      });
+      return;
+    }
+
+    if (!delivery) return;
+    setSubmitting(true);
+    try {
+      await failJob(delivery.id, {
+        reasonCode: selectedReason,
+        note: note.trim() || undefined,
+      });
+      navigate('/Today-Delivery');
+    } catch (err) {
+      alert(err.message);
+      if (err.status === 401) {
+        navigate('/login');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  const summaryText = delivery
+    ? `${delivery.customer?.name || 'Customer'} · Stop ${delivery.stopNumber} · ${delivery.itemsSummary}`
+    : '';
 
   return (
     <div className="min-h-screen bg-[#fcfbf4] flex flex-col justify-between text-[#1f2937] font-sans">
@@ -32,7 +61,7 @@ const CantDeliver = ({ onSubmitFailed }) => {
           <h1 className="!text-3xl sm:text-[28px] font-bold !text-[#1e2532] !mb-2 tracking-tight">
             Can&apos;t deliver
           </h1>
-          <p className="text-sm text-gray-500 mt-1">{summary}</p>
+          <p className="text-sm text-gray-500 mt-1">{summaryText}</p>
         </div>
 
         {/* Form Grid: Left (Reason Cards) | Right (Note, Timestamp & Submit) */}
@@ -111,16 +140,17 @@ const CantDeliver = ({ onSubmitFailed }) => {
             <div className="bg-[#f0efe8] rounded-xl px-4 py-3.5 flex items-center gap-3">
               <Clock className="w-4 h-4 text-[#2f6647] stroke-[1.75] shrink-0" />
               <span className="text-xs font-medium text-[#374151]">
-                Time recorded automatically: {recordedTime}
+                Time recorded automatically: {recordedTimeText}
               </span>
             </div>
 
             {/* Crimson Submit CTA */}
             <button
               type="submit"
-              className="w-full py-3.5 px-4 bg-[#b92718] hover:bg-[#9e2013] text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs cursor-pointer"
+              disabled={submitting || (!delivery && !onSubmitFailed)}
+              className="w-full py-3.5 px-4 bg-[#b92718] hover:bg-[#9e2013] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs cursor-pointer"
             >
-              Submit · mark failed
+              {submitting ? 'Submitting...' : 'Submit · mark failed'}
             </button>
           </div>
         </form>

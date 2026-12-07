@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { deliveryCompleteData } from '../../Data/deliveryCompleteData';
+import { getTodayDeliveries } from '../../services/deliveryService';
 
 const ProductThumbnail = ({ type }) => {
   if (type === 'milk') {
@@ -29,7 +30,88 @@ const ProductThumbnail = ({ type }) => {
 };
 
 const DeliveryComplete = ({ onNextStop }) => {
-  const { completedAt, customer, items, progress } = deliveryCompleteData;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [delivery, setDelivery] = useState(location.state?.delivery || null);
+  const [completedAt, setCompletedAt] = useState(
+    location.state?.completedAt || null
+  );
+  const [nextStop, setNextStop] = useState(null);
+  const [loading, setLoading] = useState(!location.state?.delivery);
+  const [progress, setProgress] = useState({ completed: 0, remaining: 0 });
+
+  useEffect(() => {
+    getTodayDeliveries()
+      .then((res) => {
+        const data = res.data;
+        setProgress({
+          completed: data.summary.delivered,
+          remaining: data.summary.pending,
+        });
+
+        const stops = data.stops || [];
+        const upcoming = stops.find((s) => s.isNext) || null;
+        setNextStop(upcoming);
+
+        if (!location.state?.delivery) {
+          const deliveredStops = stops
+            .filter((s) => s.status === 'DELIVERED')
+            .sort(
+              (a, b) =>
+                new Date(b.deliveredAt || 0).getTime() -
+                new Date(a.deliveredAt || 0).getTime()
+            );
+          if (deliveredStops.length > 0) {
+            setDelivery(deliveredStops[0]);
+            setCompletedAt(deliveredStops[0].deliveredAt || null);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [location.state?.delivery]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#fcfbf4] flex items-center justify-center p-4 text-sm text-gray-600">
+        Loading delivery summary...
+      </div>
+    );
+  }
+
+  if (!delivery) {
+    return (
+      <div className="min-h-screen bg-[#fcfbf4] flex flex-col items-center justify-center p-4 gap-3">
+        <p className="text-sm text-gray-600">No completed delivery found for today.</p>
+        <button
+          onClick={() => navigate('/Today-Delivery')}
+          className="bg-[#2f6647] text-white px-6 py-3 rounded-xl text-sm font-bold cursor-pointer"
+        >
+          Back to Today&apos;s Deliveries
+        </button>
+      </div>
+    );
+  }
+
+  const handleNextStop = () => {
+    if (onNextStop) {
+      onNextStop();
+      return;
+    }
+    if (nextStop) {
+      navigate('/Delivery-details', { state: { delivery: nextStop } });
+    } else {
+      navigate('/Today-Delivery');
+    }
+  };
+
+  const fullAddress = [
+    delivery.address?.line1,
+    delivery.address?.line2,
+    delivery.address?.city,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <div className="min-h-screen bg-[#fcfbf4] flex flex-col justify-between text-[#1f2937] font-sans">
@@ -62,17 +144,17 @@ const DeliveryComplete = ({ onNextStop }) => {
                 Order delivered!
               </h2>
               <p className="text-xs font-bold text-[#2b6243] mt-2">
-                {completedAt}
+                {completedAt ? new Date(completedAt).toLocaleString() : 'Just now'}
               </p>
             </div>
 
             {/* Customer Info Card */}
             <div className="bg-white border border-gray-200/80 rounded-2xl p-6 text-left shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
               <h3 className="text-base font-bold text-[#1b462d] mb-2">
-                {customer.name}
+                {delivery.customer?.name || 'Customer'}
               </h3>
               <p className="text-xs sm:text-[13px] text-gray-500 mb-5">
-                {customer.address}
+                {fullAddress}
               </p>
               <p className="text-[11px] text-gray-500">
                 Delivery marked complete for this customer
@@ -89,14 +171,19 @@ const DeliveryComplete = ({ onNextStop }) => {
               </h2>
 
               <div className="space-y-4">
-                {items.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3.5">
-                    <ProductThumbnail type={item.type} />
-                    <span className="text-xs sm:text-sm font-bold text-[#1e2532]">
-                      {item.name}
-                    </span>
-                  </div>
-                ))}
+                {(delivery.items || []).map((item) => {
+                  const thumbType = item.productName?.toLowerCase().includes('milk')
+                    ? 'milk'
+                    : 'other';
+                  return (
+                    <div key={item.id} className="flex items-center gap-3.5">
+                      <ProductThumbnail type={thumbType} />
+                      <span className="text-xs sm:text-sm font-bold text-[#1e2532]">
+                        {`${item.productName} ${item.variantName} × ${item.quantity}`.trim()}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -123,10 +210,10 @@ const DeliveryComplete = ({ onNextStop }) => {
 
             {/* Primary CTA Button */}
             <button
-              onClick={() => (onNextStop ? onNextStop() : console.log('Navigate to next stop'))}
+              onClick={handleNextStop}
               className="w-full py-3.5 px-4 bg-[#2f6647] hover:bg-[#255339] text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs cursor-pointer"
             >
-              Go to next stop
+              {nextStop ? 'Go to next stop' : 'Back to Today\'s Deliveries'}
             </button>
           </div>
         </div>
