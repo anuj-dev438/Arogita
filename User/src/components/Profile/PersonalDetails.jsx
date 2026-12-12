@@ -5,18 +5,48 @@ import {
   FaRegUser,
   FaCamera,
 } from "react-icons/fa6";
-import apiRequest from "../../services/api";
+
+import { userProfileAPI } from "../../services/api";
+
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
 
 const InfoRow = ({ label, value }) => (
   <div className="mb-5 last:mb-0">
     <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
       {label}
     </p>
+
     <p className="text-[15px] font-semibold text-gray-800">
       {value || "Not provided"}
     </p>
   </div>
 );
+
+const getAvatarUrl = (data) => {
+  if (!data || typeof data !== "object") return "";
+
+  const possibleFields = [
+    data.avatarUrl,
+    data.avatar,
+    data.profileImage,
+    data.profilePicture,
+    data.imageUrl,
+    data.photoUrl,
+    data.url,
+  ];
+
+  return (
+    possibleFields.find(
+      (value) => typeof value === "string" && value.trim()
+    ) || ""
+  );
+};
+
+// ==========================================
+// MAIN COMPONENT
+// ==========================================
 
 const PersonalDetails = () => {
   const [user, setUser] = useState(null);
@@ -30,6 +60,7 @@ const PersonalDetails = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -38,30 +69,44 @@ const PersonalDetails = () => {
   const [avatarPreview, setAvatarPreview] = useState("");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [deletingAvatar, setDeletingAvatar] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
 
-  // Email change states
+  // Email states
   const [newEmail, setNewEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [requestingEmailOtp, setRequestingEmailOtp] = useState(false);
   const [verifyingEmailOtp, setVerifyingEmailOtp] = useState(false);
+  const [cancellingEmail, setCancellingEmail] = useState(false);
 
   const fileInputRef = useRef(null);
 
-  // GET profile
-  const fetchProfile = async () => {
+  // ==========================================
+  // GET PROFILE
+  // ==========================================
+
+  const fetchProfile = async (showLoader = true) => {
     try {
-      setLoading(true);
+      if (showLoader) setLoading(true);
+
       setError("");
 
-      const response = await apiRequest("/users/profile");
+      const response = await userProfileAPI.getProfile();
+
       const userData = response?.data;
 
       if (!userData) {
         throw new Error("Profile data not received from server.");
       }
 
-      setUser(userData);
+      const avatar = getAvatarUrl(userData);
+
+      setUser({
+        ...userData,
+        avatarUrl: avatar,
+      });
+
+      setAvatarLoadError(false);
 
       setForm({
         name: userData.name || "",
@@ -74,7 +119,7 @@ const PersonalDetails = () => {
       console.error("PROFILE ERROR:", err);
       setError(err.message || "Unable to load personal details.");
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
@@ -82,7 +127,10 @@ const PersonalDetails = () => {
     fetchProfile();
   }, []);
 
-  // Avatar preview
+  // ==========================================
+  // AVATAR PREVIEW
+  // ==========================================
+
   useEffect(() => {
     if (!selectedAvatar) {
       setAvatarPreview("");
@@ -90,12 +138,16 @@ const PersonalDetails = () => {
     }
 
     const previewUrl = URL.createObjectURL(selectedAvatar);
+
     setAvatarPreview(previewUrl);
 
     return () => URL.revokeObjectURL(previewUrl);
   }, [selectedAvatar]);
 
-  // Form input change
+  // ==========================================
+  // FORM CHANGE
+  // ==========================================
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -105,7 +157,10 @@ const PersonalDetails = () => {
     }));
   };
 
-  // Select avatar
+  // ==========================================
+  // SELECT AVATAR
+  // ==========================================
+
   const handleAvatarSelect = (e) => {
     const file = e.target.files?.[0];
 
@@ -116,27 +171,32 @@ const PersonalDetails = () => {
 
     const allowedTypes = [
       "image/jpeg",
-      "image/jpg",
       "image/png",
       "image/webp",
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, JPEG, PNG and WEBP images are allowed.");
+      setError("Only JPG, PNG and WEBP images are allowed.");
+
       e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       setError("Profile photo size must be less than 5 MB.");
+
       e.target.value = "";
       return;
     }
 
+    setAvatarLoadError(false);
     setSelectedAvatar(file);
   };
 
-  // Upload avatar
+  // ==========================================
+  // UPLOAD AVATAR TO BACKEND
+  // ==========================================
+
   const handleAvatarUpload = async () => {
     if (!selectedAvatar) {
       setError("Please select a profile photo first.");
@@ -148,32 +208,51 @@ const PersonalDetails = () => {
       setError("");
       setSuccess("");
 
-      const formData = new FormData();
-      formData.append("avatar", selectedAvatar);
+      // Actual backend multipart upload
+      const response = await userProfileAPI.uploadAvatar(
+        selectedAvatar
+      );
 
-      await apiRequest("/users/profile/avatar", {
-        method: "POST",
-        body: formData,
-      });
+      console.log("AVATAR UPLOAD RESPONSE:", response);
+
+      const uploadedAvatar = getAvatarUrl(response?.data);
+
+      if (uploadedAvatar) {
+        setUser((prev) => ({
+          ...prev,
+          avatarUrl: uploadedAvatar,
+        }));
+      }
+
+      // Refresh profile from backend
+      await fetchProfile(false);
 
       setSelectedAvatar(null);
+      setAvatarLoadError(false);
 
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
 
-      await fetchProfile();
-
-      setSuccess("Profile photo updated successfully.");
+      setSuccess(
+        response?.message ||
+          "Profile photo uploaded successfully."
+      );
     } catch (err) {
       console.error("AVATAR UPLOAD ERROR:", err);
-      setError(err.message || "Unable to upload profile photo.");
+
+      setError(
+        err.message || "Unable to upload profile photo."
+      );
     } finally {
       setUploadingAvatar(false);
     }
   };
 
-  // Delete avatar
+  // ==========================================
+  // DELETE AVATAR FROM BACKEND
+  // ==========================================
+
   const handleAvatarDelete = async () => {
     const confirmed = window.confirm(
       "Are you sure you want to remove your profile photo?"
@@ -186,28 +265,37 @@ const PersonalDetails = () => {
       setError("");
       setSuccess("");
 
-      await apiRequest("/users/profile/avatar", {
-        method: "DELETE",
-      });
+      await userProfileAPI.deleteAvatar();
+
+      setUser((prev) => ({
+        ...prev,
+        avatarUrl: "",
+      }));
 
       setSelectedAvatar(null);
+      setAvatarPreview("");
+      setAvatarLoadError(false);
 
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
 
-      await fetchProfile();
-
       setSuccess("Profile photo removed successfully.");
     } catch (err) {
       console.error("AVATAR DELETE ERROR:", err);
-      setError(err.message || "Unable to remove profile photo.");
+
+      setError(
+        err.message || "Unable to remove profile photo."
+      );
     } finally {
       setDeletingAvatar(false);
     }
   };
 
-  // Cancel selected avatar
+  // ==========================================
+  // CANCEL AVATAR SELECTION
+  // ==========================================
+
   const handleCancelAvatar = () => {
     setSelectedAvatar(null);
 
@@ -219,7 +307,10 @@ const PersonalDetails = () => {
     setSuccess("");
   };
 
-  // Update personal details
+  // ==========================================
+  // UPDATE PERSONAL DETAILS
+  // ==========================================
+
   const handleSave = async (e) => {
     e.preventDefault();
 
@@ -238,24 +329,35 @@ const PersonalDetails = () => {
         }),
       };
 
-      await apiRequest("/users/profile", {
-        method: "PATCH",
-        body: JSON.stringify(payload),
-      });
+      const response = await userProfileAPI.updateProfile(
+        payload
+      );
 
-      await fetchProfile();
+      console.log("PROFILE UPDATE RESPONSE:", response);
+
+      await fetchProfile(false);
 
       setEditing(false);
-      setSuccess("Personal details updated successfully.");
+
+      setSuccess(
+        response?.message ||
+          "Personal details updated successfully."
+      );
     } catch (err) {
       console.error("PROFILE UPDATE ERROR:", err);
-      setError(err.message || "Unable to update personal details.");
+
+      setError(
+        err.message || "Unable to update personal details."
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  // Request email change OTP
+  // ==========================================
+  // REQUEST EMAIL CHANGE OTP
+  // ==========================================
+
   const handleRequestEmailOtp = async () => {
     const email = newEmail.trim().toLowerCase();
 
@@ -270,7 +372,9 @@ const PersonalDetails = () => {
     }
 
     if (email === user?.email?.trim().toLowerCase()) {
-      setError("New email must be different from your current email.");
+      setError(
+        "New email must be different from your current email."
+      );
       return;
     }
 
@@ -281,15 +385,11 @@ const PersonalDetails = () => {
       setError("");
       setSuccess("");
 
-      const response = await apiRequest(
-        "/users/profile/email/request-change",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            newEmail: email,
-          }),
-        }
-      );
+      const response = await userProfileAPI.requestEmailChange({
+        newEmail: email,
+      });
+
+      console.log("EMAIL REQUEST RESPONSE:", response);
 
       setNewEmail(email);
       setOtp("");
@@ -302,6 +402,7 @@ const PersonalDetails = () => {
       );
     } catch (err) {
       console.error("EMAIL OTP REQUEST ERROR:", err);
+
       setError(
         err.message || "Unable to send email verification OTP."
       );
@@ -310,15 +411,13 @@ const PersonalDetails = () => {
     }
   };
 
-  // Verify email OTP
+  // ==========================================
+  // VERIFY EMAIL OTP
+  // ==========================================
+
   const handleVerifyEmailOtp = async () => {
     const enteredOtp = otp.trim();
     const email = newEmail.trim().toLowerCase();
-
-    if (!email) {
-      setError("Please enter your new email address.");
-      return;
-    }
 
     if (!/^\d{6}$/.test(enteredOtp)) {
       setError("Please enter a valid 6-digit OTP.");
@@ -332,29 +431,18 @@ const PersonalDetails = () => {
       setError("");
       setSuccess("");
 
-      const response = await apiRequest(
-        "/users/profile/email/verify-change",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            otp: enteredOtp,
-            newEmail: email,
-          }),
-        }
-      );
+      const response = await userProfileAPI.verifyEmailChange({
+        otp: enteredOtp,
+        newEmail: email,
+      });
 
-      if (response?.data) {
-        setUser((prev) => ({
-          ...prev,
-          ...response.data,
-        }));
-      }
+      console.log("EMAIL VERIFY RESPONSE:", response);
 
       setEmailOtpSent(false);
       setNewEmail("");
       setOtp("");
 
-      await fetchProfile();
+      await fetchProfile(false);
 
       setSuccess(
         response?.data?.message ||
@@ -363,6 +451,7 @@ const PersonalDetails = () => {
       );
     } catch (err) {
       console.error("EMAIL OTP VERIFICATION ERROR:", err);
+
       setError(
         err.message || "Invalid OTP or email verification failed."
       );
@@ -371,16 +460,42 @@ const PersonalDetails = () => {
     }
   };
 
-  // Cancel email change
-  const handleCancelEmailChange = () => {
-    setEmailOtpSent(false);
-    setNewEmail("");
-    setOtp("");
-    setError("");
-    setSuccess("");
+  // ==========================================
+  // CANCEL PENDING EMAIL CHANGE
+  // ==========================================
+
+  const handleCancelEmailChange = async () => {
+    if (cancellingEmail) return;
+
+    try {
+      setCancellingEmail(true);
+      setError("");
+      setSuccess("");
+
+      await userProfileAPI.cancelEmailChange();
+
+      setEmailOtpSent(false);
+      setNewEmail("");
+      setOtp("");
+
+      await fetchProfile(false);
+
+      setSuccess("Pending email change cancelled successfully.");
+    } catch (err) {
+      console.error("CANCEL EMAIL ERROR:", err);
+
+      setError(
+        err.message || "Unable to cancel pending email change."
+      );
+    } finally {
+      setCancellingEmail(false);
+    }
   };
 
-  // Cancel profile editing
+  // ==========================================
+  // CANCEL PROFILE EDITING
+  // ==========================================
+
   const handleCancel = () => {
     setForm({
       name: user?.name || "",
@@ -395,7 +510,10 @@ const PersonalDetails = () => {
     setSuccess("");
   };
 
-  // Initials
+  // ==========================================
+  // INITIALS
+  // ==========================================
+
   const initials = form.name
     ? form.name
         .split(" ")
@@ -406,7 +524,11 @@ const PersonalDetails = () => {
         .toUpperCase()
     : "U";
 
-  const displayedAvatar = avatarPreview || user?.avatarUrl;
+  const displayedAvatar = avatarPreview || user?.avatarUrl || "";
+
+  // ==========================================
+  // LOADING
+  // ==========================================
 
   if (loading) {
     return (
@@ -425,7 +547,7 @@ const PersonalDetails = () => {
 
         <button
           type="button"
-          onClick={fetchProfile}
+          onClick={() => fetchProfile()}
           className="bg-[#2e7d32] text-white px-5 py-2 rounded-lg"
         >
           Retry
@@ -434,11 +556,15 @@ const PersonalDetails = () => {
     );
   }
 
+  // ==========================================
+  // UI
+  // ==========================================
+
   return (
     <div className="min-h-screen bg-[#fcf9f2] flex justify-center font-sans text-gray-900">
       <div className="w-full max-w-6xl p-4 md:p-6 flex flex-col">
 
-        {/* Header */}
+        {/* HEADER */}
         <header className="mb-8 text-left">
           <h1 className="!text-3xl font-bold !text-[#1b462e] !mb-2">
             Personal details
@@ -449,14 +575,14 @@ const PersonalDetails = () => {
           </p>
         </header>
 
-        {/* Error */}
+        {/* ERROR */}
         {error && (
           <div className="mb-5 rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
 
-        {/* Success */}
+        {/* SUCCESS */}
         {success && (
           <div className="mb-5 rounded-xl bg-green-50 border border-green-200 p-4 text-sm text-green-700">
             {success}
@@ -466,7 +592,7 @@ const PersonalDetails = () => {
         <form onSubmit={handleSave}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-            {/* Personal Information */}
+            {/* PERSONAL INFORMATION */}
             <div className="md:col-span-2">
               <div className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 text-left">
 
@@ -494,7 +620,7 @@ const PersonalDetails = () => {
                       onChange={handleChange}
                       type="tel"
                       pattern="^(\\+91)?[6-9][0-9]{9}$"
-                      title="Enter a valid 10-digit Indian mobile number, with optional +91"
+                      title="Enter a valid Indian mobile number"
                       placeholder="9876543210"
                     />
 
@@ -507,7 +633,6 @@ const PersonalDetails = () => {
                       max={new Date().toISOString().slice(0, 10)}
                     />
 
-                    {/* Current email */}
                     <div>
                       <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
                         Current email address
@@ -540,7 +665,7 @@ const PersonalDetails = () => {
                   </>
                 )}
 
-                {/* Email Change Section */}
+                {/* EMAIL CHANGE */}
                 <div className="mt-7 pt-6 border-t border-gray-100">
 
                   <h3 className="text-base font-bold text-[#1b462e] mb-2">
@@ -550,7 +675,7 @@ const PersonalDetails = () => {
                   <p className="text-xs text-gray-500 mb-4">
                     Your current email:{" "}
                     <span className="font-semibold text-gray-700">
-                      {user.email}
+                      {user.email || "Not provided"}
                     </span>
                   </p>
 
@@ -587,8 +712,7 @@ const PersonalDetails = () => {
 
                       <div className="rounded-xl bg-green-50 border border-green-100 p-3">
                         <p className="text-sm text-green-800">
-                          OTP has been sent to{" "}
-                          <strong>{newEmail}</strong>.
+                          OTP has been sent to <strong>{newEmail}</strong>.
                         </p>
                       </div>
 
@@ -624,9 +748,7 @@ const PersonalDetails = () => {
                         <button
                           type="button"
                           onClick={handleVerifyEmailOtp}
-                          disabled={
-                            verifyingEmailOtp || otp.length !== 6
-                          }
+                          disabled={verifyingEmailOtp || otp.length !== 6}
                           className="px-5 py-3 bg-[#2e7d32] text-white rounded-xl text-sm font-semibold hover:bg-[#256328] disabled:opacity-60"
                         >
                           {verifyingEmailOtp
@@ -637,10 +759,10 @@ const PersonalDetails = () => {
                         <button
                           type="button"
                           onClick={handleCancelEmailChange}
-                          disabled={verifyingEmailOtp}
+                          disabled={verifyingEmailOtp || cancellingEmail}
                           className="px-5 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50 disabled:opacity-60"
                         >
-                          Cancel
+                          {cancellingEmail ? "Cancelling..." : "Cancel"}
                         </button>
                       </div>
                     </div>
@@ -649,15 +771,15 @@ const PersonalDetails = () => {
               </div>
             </div>
 
-            {/* Profile Summary */}
+            {/* PROFILE SUMMARY */}
             <div className="flex flex-col gap-4">
 
               <div className="bg-white border border-gray-200 rounded-2xl p-6">
 
                 <div className="flex items-center gap-4 mb-4">
 
-                  {/* Profile Avatar */}
                   <div className="relative shrink-0">
+
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
@@ -665,11 +787,14 @@ const PersonalDetails = () => {
                       title="Change profile photo"
                       className="relative w-16 h-16 rounded-full bg-[#e6f0eb] text-[#2e7d32] flex items-center justify-center text-xl font-bold overflow-hidden border-2 border-[#e6f0eb] hover:border-[#2e7d32] transition-all disabled:opacity-60"
                     >
-                      {displayedAvatar ? (
+                      {displayedAvatar && !avatarLoadError ? (
                         <img
+                          key={displayedAvatar}
                           src={displayedAvatar}
                           alt="Profile"
                           className="w-full h-full object-cover"
+                          onLoad={() => setAvatarLoadError(false)}
+                          onError={() => setAvatarLoadError(true)}
                         />
                       ) : (
                         initials || <FaRegCircleUser />
@@ -696,7 +821,7 @@ const PersonalDetails = () => {
                   </div>
                 </div>
 
-                {/* Hidden file input */}
+                {/* FILE INPUT */}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -705,14 +830,16 @@ const PersonalDetails = () => {
                   className="hidden"
                 />
 
-                {/* Selected Avatar Actions */}
+                {/* SELECTED PHOTO */}
                 {selectedAvatar && (
                   <div className="mb-4">
+
                     <p className="text-xs text-gray-500 mb-2 break-all">
                       Selected: {selectedAvatar.name}
                     </p>
 
                     <div className="flex gap-2">
+
                       <button
                         type="button"
                         onClick={handleAvatarUpload}
@@ -736,7 +863,7 @@ const PersonalDetails = () => {
                   </div>
                 )}
 
-                {/* Remove Avatar */}
+                {/* DELETE PHOTO */}
                 {user.avatarUrl && !selectedAvatar && (
                   <button
                     type="button"
@@ -744,7 +871,9 @@ const PersonalDetails = () => {
                     disabled={deletingAvatar || uploadingAvatar}
                     className="text-xs font-semibold px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50 mb-4"
                   >
-                    {deletingAvatar ? "Removing..." : "Remove photo"}
+                    {deletingAvatar
+                      ? "Removing..."
+                      : "Remove photo"}
                   </button>
                 )}
 
@@ -757,8 +886,9 @@ const PersonalDetails = () => {
                 </span>
               </div>
 
-              {/* Information */}
+              {/* INFORMATION */}
               <div className="bg-[#e6f0eb] rounded-2xl p-4 flex items-start gap-3">
+
                 <FaRegUser className="text-gray-600 mt-0.5 shrink-0" />
 
                 <p className="text-xs text-gray-700 leading-relaxed font-medium">
@@ -767,7 +897,7 @@ const PersonalDetails = () => {
                 </p>
               </div>
 
-              {/* Edit / Save Buttons */}
+              {/* EDIT / SAVE */}
               {!editing ? (
                 <button
                   type="button"
@@ -805,7 +935,7 @@ const PersonalDetails = () => {
           </div>
         </form>
 
-        {/* Footer */}
+        {/* FOOTER */}
         <footer className="mt-16 pt-6 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center text-xs text-gray-400 gap-4">
           <div>Aarogita Milk</div>
           <div>Freshness delivered to your doorstep</div>
@@ -815,7 +945,10 @@ const PersonalDetails = () => {
   );
 };
 
-// Reusable Field Component
+// ==========================================
+// REUSABLE FIELD COMPONENT
+// ==========================================
+
 const Field = ({
   label,
   name,

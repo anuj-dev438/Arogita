@@ -1,25 +1,40 @@
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+// Normalize API URL
+const BASE_URL = RAW_BASE_URL?.replace(/\/+$/, "");
 
 const apiRequest = async (endpoint, options = {}) => {
   if (!BASE_URL) {
     throw new Error("API URL is not configured. Check your .env file.");
   }
 
+  // Prevent accidental duplicate slash
+  const cleanEndpoint = endpoint.startsWith("/")
+    ? endpoint
+    : `/${endpoint}`;
+
+  // Final URL
+  const url = `${BASE_URL}${cleanEndpoint}`;
+
   const isFormData = options.body instanceof FormData;
 
   const headers = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(!isFormData ? { "Content-Type": "application/json" } : {}),
     ...options.headers,
   };
 
-  // FormData request mein Content-Type manually set nahi karna.
   if (isFormData) {
     delete headers["Content-Type"];
     delete headers["content-type"];
   }
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
+  console.log("API REQUEST:", {
+    method: options.method || "GET",
+    url,
+  });
+
+  const response = await fetch(url, {
     ...options,
     credentials: "include",
     headers,
@@ -28,11 +43,18 @@ const apiRequest = async (endpoint, options = {}) => {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok || data.success === false) {
-    console.error("API ERROR:", {
+    console.error(
+  "API ERROR DETAILS:",
+  JSON.stringify(
+    {
       status: response.status,
-      endpoint,
+      url,
       response: data,
-    });
+    },
+    null,
+    2
+  )
+);
 
     const errorMessage =
       data?.error?.message ||
@@ -102,11 +124,13 @@ export const authAPI = {
   logout: () =>
     apiRequest("/auth/logout", {
       method: "POST",
+      body: JSON.stringify({}),
     }),
 
   refresh: () =>
     apiRequest("/auth/refresh", {
       method: "POST",
+      body: JSON.stringify({}),
     }),
 };
 
@@ -115,18 +139,15 @@ export const authAPI = {
 // ==========================================
 
 export const userProfileAPI = {
-  // Get logged-in user profile
   getProfile: () =>
     apiRequest("/users/profile"),
 
-  // Update name, phone, DOB, preferences etc.
   updateProfile: (payload) =>
     apiRequest("/users/profile", {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
 
-  // Upload profile picture
   uploadAvatar: (file) => {
     const formData = new FormData();
     formData.append("avatar", file);
@@ -137,15 +158,12 @@ export const userProfileAPI = {
     });
   },
 
-  // Remove profile picture
   deleteAvatar: () =>
     apiRequest("/users/profile/avatar", {
       method: "DELETE",
     }),
 
-
-
-  // Request email change - send OTP
+  // Request email change
   requestEmailChange: (payload) =>
     apiRequest("/users/profile/email/request-change", {
       method: "POST",
@@ -163,6 +181,7 @@ export const userProfileAPI = {
   resendEmailChangeOtp: () =>
     apiRequest("/users/profile/email/resend-otp", {
       method: "POST",
+      body: JSON.stringify({}),
     }),
 
   // Cancel pending email change
@@ -170,5 +189,6 @@ export const userProfileAPI = {
     apiRequest("/users/profile/email/pending", {
       method: "DELETE",
     }),
-  }
+};
+
 export default apiRequest;

@@ -29,12 +29,12 @@ const Login = () => {
         onSubmit={handleSubmit}
         className="bg-white border border-gray-200 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-sm"
       >
-        <h1 className="text-2xl font-bold text-[#1e2532]">Partner Login</h1>
+        <h1 className="!text-3xl font-bold !text-[#1e2532]">Partner Login</h1>
         {error && (
           <p className="text-xs text-red-700 bg-red-50 p-3 rounded-lg">{error}</p>
         )}
         <div>
-          <label className="block text-xs font-semibold mb-1">Email or Phone</label>
+          <label className="block text-xs font-semibold mb-1 text-left">Email or Phone</label>
           <input
             type="text"
             value={identifier}
@@ -44,7 +44,7 @@ const Login = () => {
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold mb-1">Password</label>
+          <label className="block text-xs font-semibold mb-1 text-left">Password</label>
           <input
             type="password"
             value={password}

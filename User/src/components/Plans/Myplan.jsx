@@ -10,6 +10,7 @@ import {
   resumeMyPlan,
   renewMyPlan,
   updateMyPlanItems,
+  cancelMyPlan,
 } from "../../services/myPlansService";
 
 // ======================================
@@ -26,8 +27,6 @@ const MilkIcon = () => (
   </div>
 );
 
-
-
 // ======================================
 // RESPONSE HELPERS
 // ======================================
@@ -39,9 +38,7 @@ const extractSubscriptions = (response) => {
     result = result.data;
   }
 
-  if (Array.isArray(result)) {
-    return result;
-  }
+  if (Array.isArray(result)) return result;
 
   return (
     result?.subscriptions ||
@@ -61,10 +58,6 @@ const getApiErrorMessage = (err) => {
     "Something went wrong. Please try again."
   );
 };
-
-// Extract date from backend duplicate pause error.
-// Example:
-// Pause already requested for the following dates: 2026-12-04
 
 const extractPauseDate = (message) => {
   if (!message) return null;
@@ -90,6 +83,10 @@ const formatDate = (date) => {
   });
 };
 
+// ======================================
+// STATUS
+// ======================================
+
 const getStatus = (plan) => {
   const status = String(
     plan.status || plan.subscriptionStatus || ""
@@ -97,15 +94,16 @@ const getStatus = (plan) => {
 
   if (status === "ACTIVE") return "active";
 
-  if (
-    status === "PAUSED" ||
-    status === "ON_HOLD"
-  ) {
+  if (status === "PAUSED" || status === "ON_HOLD") {
     return "paused";
   }
 
   return "ended";
 };
+
+// ======================================
+// PLAN TITLE
+// ======================================
 
 const getPlanTitle = (plan) => {
   if (plan.name) return plan.name;
@@ -128,6 +126,10 @@ const getPlanTitle = (plan) => {
 
   return "Milk Subscription";
 };
+
+// ======================================
+// PLAN ITEMS
+// ======================================
 
 const getPlanItems = (plan) => {
   return (plan.items || []).map((item) => ({
@@ -176,11 +178,9 @@ export default function MyPlans() {
 
   const [actionLoading, setActionLoading] = useState(null);
 
-  // Quantity editing states
   const [editingPlan, setEditingPlan] = useState(null);
   const [quantityDrafts, setQuantityDrafts] = useState({});
 
-  // Pending pause dates received from backend errors
   const [pendingPauseDates, setPendingPauseDates] = useState({});
 
   // ======================================
@@ -197,12 +197,9 @@ export default function MyPlans() {
         limit: 100,
       });
 
-      const subscriptions = extractSubscriptions(response);
-
-      setPlans(subscriptions);
+      setPlans(extractSubscriptions(response));
     } catch (err) {
       console.error("My Plans API error:", err);
-
       setError(getApiErrorMessage(err));
     } finally {
       setLoading(false);
@@ -217,9 +214,9 @@ export default function MyPlans() {
   // FILTER PLANS
   // ======================================
 
-  const filteredPlans = plans.filter((plan) => {
-    return getStatus(plan) === activeTab.toLowerCase();
-  });
+  const filteredPlans = plans.filter(
+    (plan) => getStatus(plan) === activeTab.toLowerCase()
+  );
 
   // ======================================
   // PAUSE TOMORROW DELIVERY
@@ -233,7 +230,6 @@ export default function MyPlans() {
 
       await pauseTomorrowDelivery(subscriptionId);
 
-      // Clear any previous pending pause information
       setPendingPauseDates((previous) => {
         const updated = { ...previous };
         delete updated[subscriptionId];
@@ -250,7 +246,7 @@ export default function MyPlans() {
 
       const errorMessage = getApiErrorMessage(err);
 
-      const statusCode = err?.response?.status;
+      const statusCode = err?.status || err?.response?.status;
 
       if (
         statusCode === 409 ||
@@ -316,7 +312,6 @@ export default function MyPlans() {
       await fetchMyPlans();
     } catch (err) {
       console.error("Cancel pause error:", err);
-
       setError(getApiErrorMessage(err));
     } finally {
       setActionLoading(null);
@@ -340,7 +335,42 @@ export default function MyPlans() {
       await fetchMyPlans();
     } catch (err) {
       console.error("Resume subscription error:", err);
+      setError(getApiErrorMessage(err));
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
+  // ======================================
+  // CANCEL SUBSCRIPTION - NEW API
+  // ======================================
+
+  const handleCancelPlan = async (plan) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to cancel "${getPlanTitle(plan)}"?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(plan.id);
+      setError("");
+      setMessage("");
+
+      await cancelMyPlan(
+        plan.id,
+        "Cancelled by customer"
+      );
+
+      setMessage(
+        "Your subscription has been cancelled successfully."
+      );
+
+      setActiveTab("Ended");
+
+      await fetchMyPlans();
+    } catch (err) {
+      console.error("Cancel subscription error:", err);
       setError(getApiErrorMessage(err));
     } finally {
       setActionLoading(null);
@@ -359,7 +389,6 @@ export default function MyPlans() {
 
       const payload = {
         durationDays: Number(plan.durationDays || 30),
-
         billingPreference:
           plan.billingPreference || "DAILY_WALLET",
       };
@@ -373,7 +402,6 @@ export default function MyPlans() {
       await fetchMyPlans();
     } catch (err) {
       console.error("Renew subscription error:", err);
-
       setError(getApiErrorMessage(err));
     } finally {
       setActionLoading(null);
@@ -381,12 +409,11 @@ export default function MyPlans() {
   };
 
   // ======================================
-  // OPEN QUANTITY EDITOR
+  // QUANTITY EDITOR
   // ======================================
 
   const handleEditQuantity = (plan) => {
     const items = getPlanItems(plan);
-
     const drafts = {};
 
     items.forEach((item) => {
@@ -401,10 +428,6 @@ export default function MyPlans() {
       editingPlan === plan.id ? null : plan.id
     );
   };
-
-  // ======================================
-  // CHANGE QUANTITY
-  // ======================================
 
   const handleQuantityChange = (variantId, value) => {
     if (!variantId) return;
@@ -453,7 +476,6 @@ export default function MyPlans() {
       await fetchMyPlans();
     } catch (err) {
       console.error("Quantity update error:", err);
-
       setError(getApiErrorMessage(err));
     } finally {
       setActionLoading(null);
@@ -516,7 +538,7 @@ export default function MyPlans() {
 
   return (
     <div className="min-h-screen bg-[#FCFAF4] font-sans text-gray-900">
-      <div className="max-w-6xl mx-auto px-4 md:px-4 pt-4">
+      <div className="max-w-6xl mx-auto px-4 pt-4">
 
         {/* HEADER */}
 
@@ -582,15 +604,14 @@ export default function MyPlans() {
                   : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300"
               }`}
             >
-              {tab}
-              {" ("}
+              {tab} (
               {
                 plans.filter(
                   (plan) =>
                     getStatus(plan) === tab.toLowerCase()
                 ).length
               }
-              {")"}
+              )
             </button>
           ))}
         </div>
@@ -599,7 +620,7 @@ export default function MyPlans() {
 
         {loading && (
           <div className="py-16 text-center">
-            <div className="w-9 h-9 border-4 border-[#295E48] border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <div className="w-9 h-9 border-4 border-[#295E48] border-t-transparent rounded-full mx-auto animate-spin"></div>
 
             <p className="text-gray-500 text-sm mt-4">
               Loading your plans...
@@ -721,7 +742,6 @@ export default function MyPlans() {
 
                   {status === "active" && (
                     <>
-
                       {/* PROGRESS */}
 
                       <div className="mb-5">
@@ -825,7 +845,7 @@ export default function MyPlans() {
                         <button
                           onClick={() => handlePause(plan.id)}
                           disabled={isBusy || isEditing || !!pendingPauseDate}
-                          className="flex-1 bg-white border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-xs md:text-sm disabled:opacity-50"
+                          className="flex-1 bg-white border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-50 text-xs md:text-sm disabled:opacity-50"
                         >
                           {isBusy
                             ? "Please wait..."
@@ -837,7 +857,7 @@ export default function MyPlans() {
                         <button
                           onClick={() => handleEditQuantity(plan)}
                           disabled={isBusy}
-                          className="flex-1 bg-white border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-xs md:text-sm disabled:opacity-50"
+                          className="flex-1 bg-white border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-50 text-xs md:text-sm disabled:opacity-50"
                         >
                           Quantity
                         </button>
@@ -859,7 +879,7 @@ export default function MyPlans() {
                               handleCancelPause(plan.id)
                             }
                             disabled={isBusy}
-                            className="w-full bg-red-50 border border-red-200 text-red-600 font-semibold py-2.5 rounded-xl hover:bg-red-100 transition-colors text-xs md:text-sm disabled:opacity-50"
+                            className="w-full bg-red-50 border border-red-200 text-red-600 font-semibold py-2.5 rounded-xl text-xs md:text-sm disabled:opacity-50"
                           >
                             {isBusy
                               ? "Cancelling..."
@@ -867,6 +887,18 @@ export default function MyPlans() {
                           </button>
                         </div>
                       )}
+
+                      {/* CANCEL SUBSCRIPTION - NEW */}
+
+                      <button
+                        onClick={() => handleCancelPlan(plan)}
+                        disabled={isBusy || isEditing}
+                        className="w-full mt-3 bg-red-50 border border-red-200 text-red-600 font-semibold py-2.5 rounded-xl hover:bg-red-100 transition-colors text-xs md:text-sm disabled:opacity-50"
+                      >
+                        {isBusy
+                          ? "Please wait..."
+                          : "Cancel Subscription"}
+                      </button>
                     </>
                   )}
 
@@ -890,9 +922,19 @@ export default function MyPlans() {
                       <button
                         onClick={() => handleResume(plan.id)}
                         disabled={isBusy}
-                        className="w-full bg-[#295E48] hover:bg-[#1e4534] text-white font-semibold py-2.5 rounded-xl transition-colors text-xs md:text-sm disabled:opacity-50"
+                        className="w-full bg-[#295E48] hover:bg-[#1e4534] text-white font-semibold py-2.5 rounded-xl text-xs md:text-sm disabled:opacity-50"
                       >
                         {isBusy ? "Resuming..." : "Resume Plan"}
+                      </button>
+
+                      {/* CANCEL PAUSED SUBSCRIPTION */}
+
+                      <button
+                        onClick={() => handleCancelPlan(plan)}
+                        disabled={isBusy}
+                        className="w-full mt-3 bg-red-50 border border-red-200 text-red-600 font-semibold py-2.5 rounded-xl hover:bg-red-100 text-xs md:text-sm disabled:opacity-50"
+                      >
+                        {isBusy ? "Please wait..." : "Cancel Subscription"}
                       </button>
                     </>
                   )}
@@ -917,7 +959,7 @@ export default function MyPlans() {
                       <button
                         onClick={() => handleRenew(plan)}
                         disabled={isBusy}
-                        className="w-full bg-[#295E48] hover:bg-[#1e4534] text-white font-semibold py-2.5 rounded-xl transition-colors text-xs md:text-sm mt-auto disabled:opacity-50"
+                        className="w-full bg-[#295E48] hover:bg-[#1e4534] text-white font-semibold py-2.5 rounded-xl text-xs md:text-sm mt-auto disabled:opacity-50"
                       >
                         {isBusy ? "Renewing..." : "Renew Plan"}
                       </button>
@@ -933,7 +975,7 @@ export default function MyPlans() {
 
         <div className="mt-6">
           <button
-            className="flex items-center gap-2 bg-[#EEF5F1] hover:bg-[#E2EFE7] text-[#295E48] font-semibold px-5 py-2.5 rounded-xl transition-colors text-xs md:text-sm"
+            className="flex items-center gap-2 bg-[#EEF5F1] hover:bg-[#E2EFE7] text-[#295E48] font-semibold px-5 py-2.5 rounded-xl text-xs md:text-sm"
             onClick={() => navigate("/plans1")}
           >
             <Play size={14} className="fill-current" />
@@ -947,19 +989,13 @@ export default function MyPlans() {
           <p>Aarogita · Freshness, delivered daily.</p>
 
           <div className="flex gap-4">
-            <a
-              href="#"
-              className="hover:text-gray-800 transition-colors"
-            >
-              Help & support
+            <a href="#" className="hover:text-gray-800">
+              Help &amp; support
             </a>
 
             <span>·</span>
 
-            <a
-              href="#"
-              className="hover:text-gray-800 transition-colors"
-            >
+            <a href="#" className="hover:text-gray-800">
               Your privacy
             </a>
           </div>

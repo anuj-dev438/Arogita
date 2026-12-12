@@ -13,7 +13,30 @@ import {
 } from "react-icons/fa6";
 
 import { useNavigate } from "react-router-dom";
-import { authAPI } from "../../services/api";
+import apiRequest, { authAPI } from "../../services/api";
+
+const AVATAR_STORAGE_KEY = "aarogita_profile_avatar";
+
+// Extract avatar URL from profile response
+const getAvatarUrl = (data) => {
+  if (!data || typeof data !== "object") return "";
+
+  const possibleFields = [
+    data.avatarUrl,
+    data.avatar,
+    data.profileImage,
+    data.profilePicture,
+    data.imageUrl,
+    data.photoUrl,
+    data.url,
+  ];
+
+  return (
+    possibleFields.find(
+      (value) => typeof value === "string" && value.trim()
+    ) || ""
+  );
+};
 
 const Account = () => {
   const navigate = useNavigate();
@@ -22,34 +45,56 @@ const Account = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
-  // ==========================================
-  // FETCH PROFILE FROM BACKEND
-  // ==========================================
-
-  const fetchProfile = async () => {
+  // FETCH PROFILE
+  const fetchProfile = async (showLoader = true) => {
     try {
-      setLoading(true);
+      if (showLoader) setLoading(true);
+
       setError("");
 
-      const response = await authAPI.getMe();
+      const response = await apiRequest("/users/profile");
 
-      const userData =
-        response?.data?.user ||
-        response?.data?.customer ||
-        response?.data ||
-        response?.user;
+      console.log("ACCOUNT PROFILE RESPONSE:", response);
 
-      if (!userData || typeof userData !== "object") {
-        throw new Error("User information not found.");
+      const userData = response?.data;
+
+      if (!userData) {
+        throw new Error("Profile data not received from server.");
       }
 
-      setUser(userData);
+      const serverAvatar = getAvatarUrl(userData);
+
+      const cachedAvatar =
+        localStorage.getItem(AVATAR_STORAGE_KEY) || "";
+
+      // Backend avatar has priority, otherwise use local cached image.
+      const avatarUrl = serverAvatar || cachedAvatar;
+
+      // Keep the latest backend URL in local storage.
+      if (serverAvatar) {
+        localStorage.setItem(
+          AVATAR_STORAGE_KEY,
+          serverAvatar
+        );
+      }
+
+      console.log("ACCOUNT PROFILE DATA:", userData);
+      console.log("ACCOUNT SERVER AVATAR:", serverAvatar);
+      console.log("ACCOUNT FINAL AVATAR:", avatarUrl);
+
+      setUser({
+        ...userData,
+        avatarUrl,
+      });
+
+      setImageError(false);
     } catch (err) {
-      console.error("Account Profile Error:", err);
+      console.error("ACCOUNT PROFILE ERROR:", err);
       setError(err.message || "Unable to load profile.");
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
@@ -57,10 +102,7 @@ const Account = () => {
     fetchProfile();
   }, []);
 
-  // ==========================================
   // PROFILE DETAILS
-  // ==========================================
-
   const profile = user?.customerProfile || user?.profile || {};
 
   const fullName =
@@ -81,6 +123,12 @@ const Account = () => {
     profile?.email ||
     "Email not available";
 
+  const avatarUrl =
+    getAvatarUrl(user) ||
+    getAvatarUrl(profile) ||
+    localStorage.getItem(AVATAR_STORAGE_KEY) ||
+    "";
+
   const initials =
     fullName
       .split(" ")
@@ -89,10 +137,7 @@ const Account = () => {
       .map((word) => word.charAt(0).toUpperCase())
       .join("") || "U";
 
-  // ==========================================
   // MENU ITEMS
-  // ==========================================
-
   const menuGroup1 = [
     {
       icon: <FaLocationDot />,
@@ -141,33 +186,31 @@ const Account = () => {
     },
   ];
 
-  // ==========================================
   // LOGOUT
-  // ==========================================
-
   const handleLogout = async () => {
     try {
       setLoggingOut(true);
+      setError("");
 
       await authAPI.logout();
 
+      // Do not remove avatar cache on logout.
       navigate("/Login1", { replace: true });
     } catch (err) {
       console.error("Logout Error:", err);
+
       setError(err.message || "Unable to logout. Please try again.");
       setLoggingOut(false);
     }
   };
 
-  // ==========================================
   // LOADING
-  // ==========================================
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#fcf9f2] flex items-center justify-center">
         <div className="text-center">
           <div className="w-9 h-9 border-4 border-[#1b462e] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+
           <p className="text-sm text-gray-500">
             Loading account information...
           </p>
@@ -176,18 +219,18 @@ const Account = () => {
     );
   }
 
-  // ==========================================
   // ERROR
-  // ==========================================
-
   if (!user) {
     return (
       <div className="min-h-screen bg-[#fcf9f2] flex items-center justify-center px-4">
         <div className="bg-white p-6 rounded-xl border text-center max-w-md w-full">
-          <p className="text-red-600 mb-4">{error}</p>
+          <p className="text-red-600 mb-4">
+            {error || "Unable to load account information."}
+          </p>
 
           <button
-            onClick={fetchProfile}
+            type="button"
+            onClick={() => fetchProfile()}
             className="bg-[#1b462e] text-white px-6 py-3 rounded-lg"
           >
             Retry
@@ -197,12 +240,9 @@ const Account = () => {
     );
   }
 
-  // ==========================================
   // MENU RENDERER
-  // ==========================================
-
   const renderMenu = (items) =>
-    items.map((item, index) => (
+    items.map((item) => (
       <button
         type="button"
         key={item.title}
@@ -241,16 +281,12 @@ const Account = () => {
       </button>
     ));
 
-  // ==========================================
   // MAIN UI
-  // ==========================================
-
   return (
     <div className="min-h-screen bg-[#fcf9f2] flex justify-center font-sans text-gray-900">
       <div className="w-full max-w-6xl px-2 md:px-4 py-4 flex flex-col">
 
         {/* HEADER */}
-
         <header className="mb-8 text-left">
           <h1
             style={{ color: "#1b462e", textAlign: "left" }}
@@ -271,102 +307,114 @@ const Account = () => {
         )}
 
         {/* MAIN CONTENT */}
-
         <div className="flex flex-col-reverse md:grid md:grid-cols-3 md:gap-6 flex-grow">
 
           {/* LEFT COLUMN */}
-
           <div className="md:col-span-2">
 
             {/* MENU GROUP 1 */}
-
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden mb-6">
               {renderMenu(menuGroup1)}
             </div>
 
             {/* MENU GROUP 2 */}
-
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden mb-6">
               {renderMenu(menuGroup2)}
             </div>
 
             {/* LOGOUT */}
-
             <button
+              type="button"
               onClick={handleLogout}
               disabled={loggingOut}
               className="w-full p-4 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer text-center disabled:opacity-60"
             >
               {loggingOut ? "Logging out..." : "Log out"}
             </button>
-
           </div>
 
-          {/* RIGHT COLUMN - DYNAMIC PROFILE */}
-
+          {/* RIGHT COLUMN - PROFILE */}
           <div className="md:col-span-1 mb-6 md:mb-0">
-
             <div className="bg-white border border-gray-200 rounded-xl p-8 flex flex-col items-start">
 
-              {/* AVATAR */}
+              {/* PROFILE AVATAR */}
+              <div className="w-16 h-16 bg-[#e6ece7] text-[#1b462e] rounded-full flex items-center justify-center text-xl font-semibold mb-4 overflow-hidden border-2 border-[#e6ece7] shrink-0">
 
-              <div className="w-16 h-16 bg-[#2e7d32] text-white rounded-full flex items-center justify-center text-xl font-semibold mb-4">
-                {initials}
+                {avatarUrl && !imageError ? (
+                  <img
+                    key={avatarUrl}
+                    src={avatarUrl}
+                    alt={`${fullName}'s profile`}
+                    className="w-full h-full object-cover"
+                    onLoad={() => setImageError(false)}
+                    onError={() => {
+                      console.error(
+                        "PROFILE IMAGE FAILED TO LOAD:",
+                        avatarUrl
+                      );
+
+                      setImageError(true);
+                    }}
+                  />
+                ) : (
+                  <span>{initials}</span>
+                )}
               </div>
 
               {/* NAME */}
-
               <div className="text-lg font-semibold mb-5 text-gray-800">
                 {fullName}
               </div>
 
               {/* PHONE */}
-
               <div className="text-sm text-gray-500 mb-2">
                 {phone}
               </div>
 
               {/* EMAIL */}
-
               <div className="text-sm text-gray-500 break-all">
                 {email}
               </div>
 
-              {/* REFRESH */}
-
+              {/* REFRESH PROFILE */}
               <button
-                onClick={fetchProfile}
-                className="mt-5 text-sm font-medium text-[#1b462e] hover:underline"
+                type="button"
+                onClick={() => fetchProfile()}
+                disabled={loading}
+                className="mt-5 text-sm font-medium text-[#1b462e] hover:underline disabled:opacity-60"
               >
                 Refresh profile
               </button>
-
             </div>
-
           </div>
-
         </div>
 
         {/* FOOTER */}
-
         <footer className="mt-12 flex flex-col md:flex-row justify-between items-center text-xs text-gray-400 gap-4">
           <div>
             Aarogita Milk - Freshness, delivered daily.
           </div>
 
           <div className="flex gap-2">
-            <button onClick={() => navigate("/HelpSupport")} className="hover:underline">
+            <button
+              type="button"
+              onClick={() => navigate("/HelpSupport")}
+              className="hover:underline"
+            >
               Help & support
             </button>
 
             <span>·</span>
 
-            <button onClick={() => navigate("/Privacy&Photo")} className="hover:underline">
+            <button
+              type="button"
+              onClick={() => navigate("/Privacy&Photo")}
+              className="hover:underline"
+            >
               Your privacy
             </button>
           </div>
         </footer>
-
       </div>
     </div>
   );

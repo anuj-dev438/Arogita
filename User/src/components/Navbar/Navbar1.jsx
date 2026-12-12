@@ -3,6 +3,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ShoppingBag, Bell, Menu, X } from "lucide-react";
 
+const AVATAR_STORAGE_KEY = "aarogita_profile_avatar";
+
 const NAV_LINKS = [
   { name: "Home", path: "/dashboard" },
   { name: "Shop", path: "/shop" },
@@ -18,10 +20,42 @@ export default function Navbar1({ cartCount = 0 }) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userName, setUserName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [imageError, setImageError] = useState(false);
 
+  // Load name and profile picture
   useEffect(() => {
-    const savedName = localStorage.getItem("userName");
-    if (savedName) setUserName(savedName);
+    const loadProfileData = () => {
+      const savedName = localStorage.getItem("userName");
+      const savedAvatar = localStorage.getItem(AVATAR_STORAGE_KEY);
+
+      if (savedName) {
+        setUserName(savedName);
+      }
+
+      setAvatarUrl(savedAvatar || "");
+      setImageError(false);
+    };
+
+    loadProfileData();
+
+    // Same-tab avatar updates
+    window.addEventListener(
+      "aarogita-avatar-updated",
+      loadProfileData
+    );
+
+    // Other-tab localStorage updates
+    window.addEventListener("storage", loadProfileData);
+
+    return () => {
+      window.removeEventListener(
+        "aarogita-avatar-updated",
+        loadProfileData
+      );
+
+      window.removeEventListener("storage", loadProfileData);
+    };
   }, []);
 
   const userInitials = userName
@@ -39,7 +73,6 @@ export default function Navbar1({ cartCount = 0 }) {
   };
 
   return (
-    
     <nav className="bg-[#1b462e] text-white sticky top-0 z-50 shadow-sm">
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 h-[74px] flex items-center justify-between">
@@ -84,6 +117,7 @@ export default function Navbar1({ cartCount = 0 }) {
         {/* Right Side */}
         <div className="flex items-center gap-5 sm:gap-6">
 
+          {/* Shopping Bag */}
           <button
             aria-label="Shopping Bag"
             onClick={() => handleNavigation("/basket")}
@@ -98,6 +132,7 @@ export default function Navbar1({ cartCount = 0 }) {
             )}
           </button>
 
+          {/* Notifications */}
           <button
             aria-label="Notifications"
             onClick={() => handleNavigation("/Notification")}
@@ -106,12 +141,25 @@ export default function Navbar1({ cartCount = 0 }) {
             <Bell size={20} strokeWidth={1.8} />
           </button>
 
+          {/* Profile Avatar */}
           <button
             onClick={() => handleNavigation("/profile")}
             title={userName || "Profile"}
-            className="w-9 h-9 rounded-full bg-[#d3e2d8] text-[#1b462e] font-bold text-[12px] flex items-center justify-center tracking-wide hover:ring-2 hover:ring-white/40 cursor-pointer"
+            aria-label="Open Profile"
+            className="w-9 h-9 rounded-full bg-[#d3e2d8] text-[#1b462e] font-bold text-[12px] flex items-center justify-center tracking-wide hover:ring-2 hover:ring-white/40 cursor-pointer overflow-hidden shrink-0 border border-white/20"
           >
-            {userInitials}
+            {avatarUrl && !imageError ? (
+              <img
+                key={avatarUrl}
+                src={avatarUrl}
+                alt="Profile"
+                className="w-full h-full object-cover"
+                onError={() => setImageError(true)}
+                onLoad={() => setImageError(false)}
+              />
+            ) : (
+              userInitials
+            )}
           </button>
 
           {/* Mobile Menu */}

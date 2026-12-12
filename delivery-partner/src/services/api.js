@@ -1,8 +1,14 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim();
+
+console.log("Environment:", import.meta.env.MODE);
+console.log("API BASE URL:", BASE_URL);
 
 const apiRequest = async (endpoint, options = {}) => {
   if (!BASE_URL) {
-    throw new Error("API URL is not configured. Check your .env file.");
+    throw new Error(
+      "API URL is not configured. Check delivery-partner/.env file and restart Vite."
+    );
   }
 
   const { _retried, ...fetchOptions } = options;
@@ -30,7 +36,10 @@ const apiRequest = async (endpoint, options = {}) => {
     });
 
     if (refreshRes.ok) {
-      return apiRequest(endpoint, { ...fetchOptions, _retried: true });
+      return apiRequest(endpoint, {
+        ...fetchOptions,
+        _retried: true,
+      });
     }
   }
 
@@ -41,6 +50,7 @@ const apiRequest = async (endpoint, options = {}) => {
       data?.error?.message ||
       data?.message ||
       `Request failed with status ${response.status}`;
+
     const err = new Error(errorMessage);
     err.status = response.status;
     throw err;
@@ -53,10 +63,19 @@ export const authAPI = {
   login: (payload) =>
     apiRequest("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ ...payload, deviceType: "web" }),
+      body: JSON.stringify({
+        ...payload,
+        deviceType: "web",
+      }),
     }),
+
   getMe: () => apiRequest("/auth/me"),
-  logout: () => apiRequest("/auth/logout", { method: "POST" }),
+
+  logout: () =>
+    apiRequest("/auth/logout", {
+      method: "POST",
+    }),
+
   refresh: () =>
     apiRequest("/auth/refresh", {
       method: "POST",
