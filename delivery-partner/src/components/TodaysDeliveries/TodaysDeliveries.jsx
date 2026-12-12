@@ -18,7 +18,7 @@ const [loading, setLoading] = useState(true);
 
 useEffect(() => {
   getTodayDeliveries()
-    .then((res) => setData(res.data))
+    .then((res) => setData(res?.data ?? res))
     .catch(() => navigate('/login'))
     .finally(() => setLoading(false));
 }, [navigate]);
@@ -26,19 +26,22 @@ useEffect(() => {
 if (loading) return <div className="p-8 text-center">Loading today's deliveries...</div>;
 if (!data) return null;
 
+const summary = data.summary || {};
+const stops = Array.isArray(data.stops) ? data.stops : [];
+
 const stats = [
-  { id: 1, value: data.summary.assigned, label: 'Assigned' },
-  { id: 2, value: data.summary.delivered, label: 'Delivered' },
-  { id: 3, value: data.summary.failed, label: 'Failed' },
-  { id: 4, value: data.summary.pending, label: 'Pending' },
+  { id: 1, value: summary.assigned ?? 0, label: 'Assigned' },
+  { id: 2, value: summary.delivered ?? 0, label: 'Delivered' },
+  { id: 3, value: summary.failed ?? 0, label: 'Failed' },
+  { id: 4, value: summary.pending ?? 0, label: 'Pending' },
 ];
 
-const progressPercentage = data.summary.completionPercentage;
+const progressPercentage = summary.completionPercentage ?? 0;
 const areas = data.zones || [];
 const filteredDeliveries =
   selectedArea === 'ALL'
-    ? data.stops
-    : data.stops.filter((s) => s.zone === selectedArea);
+    ? stops
+    : stops.filter((s) => s.zone === selectedArea);
 
 const handleDeliveryClick = (delivery) => {
   navigate('/Delivery-details', {
@@ -112,7 +115,7 @@ const handleDeliveryClick = (delivery) => {
                 : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
             }`}
           >
-            All · {data.stops.length}
+            All · {stops.length}
           </button>
 
           {areas.map((area) => {

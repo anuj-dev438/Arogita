@@ -15,19 +15,46 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
 
   const [showInviteStaff, setShowInviteStaff] = useState(false);
 
-  // Fetch staff members from backend
+  // Fetch staff members from backend (/users filtered by staff roles)
   const fetchStaff = async () => {
     try {
       setLoading(true);
       setError('');
 
-      const response = await api.get('/staff');
+      const [adminRes, supportRes] = await Promise.all([
+        api.get('/users', { params: { role: 'ADMIN', limit: 100 } }),
+        api.get('/users', { params: { role: 'SUPPORT', limit: 100 } }),
+      ]);
 
-      const data = response.data?.data;
+      const extractList = (res) => {
+        const data = res.data?.data;
+        if (Array.isArray(data)) return data;
+        return data?.users || data?.staff || data?.items || [];
+      };
 
-      const members = Array.isArray(data)
-        ? data
-        : data?.staff || data?.items || [];
+      const combined = [...extractList(adminRes), ...extractList(supportRes)];
+      const seen = new Set();
+      const members = combined
+        .filter((member) => {
+          if (!member?.id || seen.has(member.id)) return false;
+          seen.add(member.id);
+          return true;
+        })
+        .map((member) => ({
+          ...member,
+          scope:
+            member.scope ||
+            (member.role === 'ADMIN' ? 'Full Access' : 'Support'),
+          lastActive:
+            member.lastActive ||
+            (member.lastLoginAt
+              ? new Date(member.lastLoginAt).toLocaleDateString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : '-'),
+        }));
 
       setStaffList(members);
     } catch (err) {
@@ -128,12 +155,13 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
   // Handle invitation form submission
   const handleInviteSubmit = async (formData) => {
     try {
-      if (onInviteStaff) {
-        await onInviteStaff(formData);
-      } else {
-        console.log('Staff invitation data:', formData);
+      if (!onInviteStaff) {
+        throw new Error(
+          'Staff invitation endpoint is not available on the backend yet. Please wire POST /api/v1/users/invite.'
+        );
       }
 
+      await onInviteStaff(formData);
       setShowInviteStaff(false);
 
       // Refresh staff list after invitation

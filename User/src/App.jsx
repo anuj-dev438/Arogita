@@ -147,7 +147,7 @@ function App() {
             </>
           }
         />
-//my-plans
+        {/* My Plans */}
         <Route
           path="/My-Plans"
           element={
@@ -255,7 +255,7 @@ function App() {
           }
         />
 
-//Payment
+{/* Payment */}
 
 <Route path='payment' element={<>
   <Navbar1 />

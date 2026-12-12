@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Plus,
@@ -10,15 +11,18 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import api from "../../services/api";
+import { getProducts } from "../../services/productService";
 import { createSubscriptionPlan } from "../../services/subscriptionService";
 
 const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
+  const navigate = useNavigate();
+  const handleBack = () => (onBack ? onBack() : navigate("/subscription-plans"));
+
   const [form, setForm] = useState({
     name: "",
     slug: "",
     description: "",
-    billingType: "RECURRING",
+    billingType: "DAILY",
     durationDays: 30,
     freeDeliveryDays: 3,
     items: [
@@ -44,30 +48,40 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
       try {
         setLoadingVariants(true);
 
-        // Verify this endpoint against your products routes.
-        const response = await api.get("/product-variants", {
-          params: {
-            page: 1,
-            limit: 100,
-            isActive: true,
-          },
+        const response = await getProducts({
+          page: 1,
+          limit: 100,
+          status: "ACTIVE",
         });
 
-        const result = response?.data?.data ?? response?.data;
+        const result = response?.data ?? response;
 
-        const records = Array.isArray(result)
-          ? result
-          : result?.variants ??
-            result?.items ??
-            result?.data?.variants ??
-            [];
+        const productsList =
+          result?.products ??
+          result?.items ??
+          result?.data?.products ??
+          result?.data?.items ??
+          (Array.isArray(result) ? result : []);
 
-        setVariants(records);
+        const flattenedVariants = (Array.isArray(productsList) ? productsList : []).flatMap(
+          (product) =>
+            (product.variants || [])
+              .filter((v) => v.isActive !== false)
+              .map((variant) => ({
+                ...variant,
+                product: {
+                  id: product.id,
+                  name: product.name,
+                },
+              }))
+        );
+
+        setVariants(flattenedVariants);
       } catch (err) {
         console.error("Variants API Error:", err);
         setError(
           err.response?.data?.message ||
-            "Unable to load product variants. Please verify the variants API endpoint."
+            "Unable to load product variants."
         );
       } finally {
         setLoadingVariants(false);
@@ -221,14 +235,18 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
       }
 
       const payload = {
-        name: form.name.trim(),
-        slug: form.slug.trim(),
-        description: form.description.trim() || undefined,
-        billingType: form.billingType,
-        ...(form.billingType === "FIXED_CYCLE"
-          ? { durationDays: Number(form.durationDays) }
-          : {}),
-        freeDeliveryDays: Number(form.freeDeliveryDays),
+        plan: {
+          name: form.name.trim(),
+          slug: form.slug.trim(),
+          ...(form.description.trim()
+            ? { description: form.description.trim() }
+            : {}),
+          billingType: form.billingType,
+          ...(form.billingType === "FIXED_CYCLE"
+            ? { durationDays: Number(form.durationDays) }
+            : {}),
+          freeDeliveryDays: Number(form.freeDeliveryDays || 0),
+        },
         items: form.items.map((item) => ({
           variantId: item.variantId,
           dailyQuantity: Number(item.dailyQuantity),
@@ -243,6 +261,8 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
 
       if (onSuccess) {
         onSuccess();
+      } else {
+        navigate("/subscription-plans");
       }
     } catch (err) {
       console.error("Create Plan Error:", err);
@@ -269,7 +289,8 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
 
         <div className="mb-6 flex items-center gap-3">
           <button
-            onClick={onBack}
+            type="button"
+            onClick={handleBack}
             className="rounded-lg border border-[#E2E0D8] bg-white p-2 hover:bg-gray-50"
           >
             <ArrowLeft size={19} />
@@ -377,7 +398,9 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
                   onChange={handleChange}
                   className="w-full rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-[#1B4332]"
                 >
-                  <option value="RECURRING">Recurring</option>
+                  <option value="DAILY">Daily</option>
+                  <option value="WEEKLY">Weekly</option>
+                  <option value="MONTHLY">Monthly</option>
                   <option value="FIXED_CYCLE">Fixed Cycle</option>
                 </select>
               </div>
@@ -564,7 +587,7 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
           <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={onBack}
+              onClick={handleBack}
               className="rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
             >
               Cancel

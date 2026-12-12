@@ -30,7 +30,8 @@ const AddProduct = ({ onBack, onProductCreated }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-const navigate=useNavigate();
+  const navigate = useNavigate();
+  const handleBack = () => (onBack ? onBack() : navigate('/products'));
   const [product, setProduct] = useState({
     categoryId: '',
     name: '',
@@ -146,20 +147,45 @@ const navigate=useNavigate();
       return;
     }
 
+    const cleanOptional = (val) => {
+      const trimmed = typeof val === 'string' ? val.trim() : val;
+      return trimmed ? trimmed : undefined;
+    };
+
     const payload = {
-      ...product,
-      slug: product.slug.trim() || generateSlug(product.name),
+      product: {
+        categoryId: product.categoryId.trim(),
+        name: product.name.trim(),
+        slug: product.slug.trim() || generateSlug(product.name),
+        subtitle: cleanOptional(product.subtitle),
+        badge: cleanOptional(product.badge),
+        description: cleanOptional(product.description),
+        imageUrl: cleanOptional(product.imageUrl),
+        deliveryDays: cleanOptional(product.deliveryDays),
+        cutoffTime: cleanOptional(product.cutoffTime),
+        cutoffDescription: cleanOptional(product.cutoffDescription),
+        planOfferBadge: cleanOptional(product.planOfferBadge),
+        ingredients: cleanOptional(product.ingredients),
+        storageInstructions: cleanOptional(product.storageInstructions),
+        isSubscriptionEligible: Boolean(product.isSubscriptionEligible),
+        isOneTimeEligible: Boolean(product.isOneTimeEligible),
+        isFeatured: Boolean(product.isFeatured),
+        relatedProductIds: product.relatedProductIds || [],
+      },
       variants: variants.map((variant) => ({
-        ...variant,
+        sku: variant.sku.trim(),
+        variantName: variant.variantName.trim(),
         quantityValue: Number(variant.quantityValue),
+        unit: variant.unit,
         price: Number(variant.price),
         compareAtPrice: variant.compareAtPrice
           ? Number(variant.compareAtPrice)
           : undefined,
         taxRate: Number(variant.taxRate || 0),
         packSizeLabel:
-          variant.packSizeLabel ||
+          variant.packSizeLabel?.trim() ||
           `${variant.quantityValue} ${variant.unit}`,
+        isComingSoon: Boolean(variant.isComingSoon),
       })),
     };
 
@@ -177,7 +203,7 @@ const navigate=useNavigate();
       }
 
       setTimeout(() => {
-        onBack?.();
+        handleBack();
       }, 1000);
 
     } catch (err) {
@@ -213,7 +239,7 @@ const navigate=useNavigate();
         <div className="flex items-center gap-3 mb-7">
           <button
             type="button"
-            onClick={onBack}
+            onClick={handleBack}
             className="p-2 rounded-lg border border-[#E2E0D8] bg-white hover:bg-[#F5F4EE]"
           >
             <ArrowLeft size={19} />
@@ -740,7 +766,7 @@ const navigate=useNavigate();
 
             <button
               type="button"
-              onClick={onBack}
+              onClick={handleBack}
               disabled={loading}
               className="px-5 py-2.5 rounded-lg border border-[#E2E0D8] bg-white text-[#1A4331] text-sm font-medium hover:bg-[#F5F4EE]"
             >

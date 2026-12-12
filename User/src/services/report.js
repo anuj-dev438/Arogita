@@ -1,22 +1,31 @@
 
-import api from "./api";
+import apiRequest from "./api";
 
 export const getComplaintMetadata = async () => {
-  const response = await api.get("/complaints/metadata");
-  return response.data;
+  return await apiRequest("/complaints/metadata");
 };
 
 export const createComplaint = async (complaintData) => {
-  const response = await api.post("/complaints", complaintData);
-  return response.data;
+  return await apiRequest("/complaints", {
+    method: "POST",
+    body: JSON.stringify(complaintData),
+  });
 };
 
 export const getMyComplaints = async (params = {}) => {
-  const response = await api.get("/complaints", { params });
-  return response.data;
+  const cleanParams = Object.entries(params).reduce((acc, [key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      acc[key] = String(value);
+    }
+    return acc;
+  }, {});
+
+  const queryString = new URLSearchParams(cleanParams).toString();
+  return await apiRequest(
+    queryString ? `/complaints?${queryString}` : "/complaints"
+  );
 };
 
 export const getComplaintDetails = async (complaintId) => {
-  const response = await api.get(`/complaints/${complaintId}`);
-  return response.data;
+  return await apiRequest(`/complaints/${complaintId}`);
 };

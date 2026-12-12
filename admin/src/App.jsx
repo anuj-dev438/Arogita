@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import { useAuth } from "./context/AuthContext";
 import AdminLayout from "./components/AdminLayout/AdminLayout";
 
 import OperationsDashboard from "./components/OperationsDashboard/OperationsDashboard";
@@ -23,40 +24,44 @@ import AddProduct from "./components/AddProduct/AddProduct";
 import InviteStaff from "./components/InviteStaff/InviteStaff";
 import AdminSendNotification from "./components/Notification/Notification";
 import SubscriptionPlan from "./components/SubscriptionPlan/SubscriptionPlan";
+import CreateSubscriptionPlan from "./components/CreateSubscriptionPlan/CreateSubscriptionPlan";
 
 import "./App.css";
 
-function SubscriptionRoutes() {
-  const navigate = useNavigate();
+function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth();
 
-  return (
-    <>
-      {/* Customer Subscriptions */}
-      <Route
-        path="/subscriptions"
-        element={
-          <AdminLayout title="Subscriptions">
-            <Subscriptions
-              onCreatePlan={() => navigate("/subscription-plans")}
-              onManagePlan={(id) =>
-                navigate(`/subscriptions/${id}`)
-              }
-            />
-          </AdminLayout>
-        }
-      />
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FCFBF7] flex items-center justify-center text-sm text-[#1B4332]">
+        Verifying session...
+      </div>
+    );
+  }
 
-      {/* Subscription Plan Management */}
-      <Route
-        path="/subscription-plans"
-        element={
-          <AdminLayout title="Subscription Plans">
-            <SubscriptionPlan />
-          </AdminLayout>
-        }
-      />
-    </>
-  );
+  if (!user || user.role !== "ADMIN") {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
+
+function PublicOnlyRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FCFBF7] flex items-center justify-center text-sm text-[#1B4332]">
+        Loading...
+      </div>
+    );
+  }
+
+  if (user?.role === "ADMIN") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
 }
 
 export default function App() {
@@ -65,15 +70,24 @@ export default function App() {
   return (
     <Routes>
       {/* Staff Login */}
-      <Route path="/" element={<StaffSignIn />} />
+      <Route
+        path="/"
+        element={
+          <PublicOnlyRoute>
+            <StaffSignIn />
+          </PublicOnlyRoute>
+        }
+      />
 
       {/* Dashboard */}
       <Route
         path="/dashboard"
         element={
-          <AdminLayout title="Operations Dashboard">
-            <OperationsDashboard />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Operations Dashboard">
+              <OperationsDashboard />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -81,9 +95,11 @@ export default function App() {
       <Route
         path="/customers"
         element={
-          <AdminLayout title="Customers & Support">
-            <CustomersSupport />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Customers & Support">
+              <CustomersSupport />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -91,9 +107,11 @@ export default function App() {
       <Route
         path="/deliveries"
         element={
-          <AdminLayout title="Deliveries">
-            <Deliveries />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Deliveries">
+              <Deliveries />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -101,9 +119,11 @@ export default function App() {
       <Route
         path="/orders"
         element={
-          <AdminLayout title="Orders">
-            <Orders />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Orders">
+              <Orders />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -111,9 +131,11 @@ export default function App() {
       <Route
         path="/orders/:orderId"
         element={
-          <AdminLayout title="Order Details">
-            <OrderDetails />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Order Details">
+              <OrderDetails />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -121,9 +143,11 @@ export default function App() {
       <Route
         path="/products"
         element={
-          <AdminLayout title="Products & Stock">
-            <ProductsStock />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Products & Stock">
+              <ProductsStock />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -131,9 +155,11 @@ export default function App() {
       <Route
         path="/AddProduct"
         element={
-          <AdminLayout title="Add Product">
-            <AddProduct />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Add Product">
+              <AddProduct onBack={() => navigate("/products")} />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -141,9 +167,11 @@ export default function App() {
       <Route
         path="/wallet"
         element={
-          <AdminLayout title="Wallet & Refunds">
-            <WalletRefunds />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Wallet & Refunds">
+              <WalletRefunds />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -151,26 +179,43 @@ export default function App() {
       <Route
         path="/subscriptions"
         element={
-          <AdminLayout title="Subscriptions">
-            <Subscriptions
-              onCreatePlan={() =>
-                navigate("/subscription-plans")
-              }
-              onManagePlan={(id) =>
-                navigate(`/subscriptions/${id}`)
-              }
-            />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Subscriptions">
+              <Subscriptions
+                onCreatePlan={() => navigate("/subscription-plans/create")}
+                onManagePlan={(id) => navigate(`/subscriptions/${id}`)}
+              />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
-      {/* Subscription Plan */}
+      {/* Subscription Plans */}
       <Route
         path="/subscription-plans"
         element={
-          <AdminLayout title="Subscription Plans">
-            <SubscriptionPlan />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Subscription Plans">
+              <SubscriptionPlan
+                onCreatePlan={() => navigate("/subscription-plans/create")}
+              />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Create Subscription Plan */}
+      <Route
+        path="/subscription-plans/create"
+        element={
+          <ProtectedRoute>
+            <AdminLayout title="Create Subscription Plan">
+              <CreateSubscriptionPlan
+                onBack={() => navigate("/subscription-plans")}
+                onSuccess={() => navigate("/subscription-plans")}
+              />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -178,9 +223,11 @@ export default function App() {
       <Route
         path="/staff"
         element={
-          <AdminLayout title="Staff & Roles">
-            <StaffRoles />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Staff & Roles">
+              <StaffRoles />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -188,14 +235,18 @@ export default function App() {
       <Route
         path="/invite-staff"
         element={
-          <AdminLayout title="Invite Staff">
-            <InviteStaff
-              onClose={() => window.history.back()}
-              onSubmit={async (formData) => {
-                console.log("Invite staff:", formData);
-              }}
-            />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Invite Staff">
+              <InviteStaff
+                onClose={() => navigate("/staff")}
+                onSubmit={async () => {
+                  throw new Error(
+                    "Staff invitation endpoint is not available on the backend yet. Please wire POST /api/v1/users/invite."
+                  );
+                }}
+              />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -203,17 +254,16 @@ export default function App() {
       <Route
         path="/Notifications"
         element={
-          <AdminLayout title="Notification">
-            <AdminSendNotification />
-          </AdminLayout>
+          <ProtectedRoute>
+            <AdminLayout title="Notification">
+              <AdminSendNotification />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 
       {/* Unknown Route */}
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

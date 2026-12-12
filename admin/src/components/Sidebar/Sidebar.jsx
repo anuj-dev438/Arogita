@@ -18,7 +18,7 @@ import {
 import { getCurrentUser } from "../../services/authService";
 
 const navItems = [
-  { id: "dashboard", label: "Dashboard", path: "/Dashboard", icon: Home },
+  { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: Home },
   { id: "orders", label: "Orders", path: "/orders", icon: ShoppingBag },
   { id: "subscriptions", label: "Subscriptions", path: "/subscriptions", icon: Calendar },
   { id: "deliveries", label: "Deliveries", path: "/deliveries", icon: Truck },

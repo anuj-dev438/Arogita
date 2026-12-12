@@ -11,9 +11,11 @@ const InviteStaff = ({ onClose, onSubmit }) => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setError('');
 
     setFormData((prev) => ({
       ...prev,
@@ -26,6 +28,7 @@ const InviteStaff = ({ onClose, onSubmit }) => {
 
     try {
       setLoading(true);
+      setError('');
 
       if (onSubmit) {
         await onSubmit(formData);
@@ -38,8 +41,13 @@ const InviteStaff = ({ onClose, onSubmit }) => {
         scope: '',
       });
 
-    } catch (error) {
-      console.error('Invitation failed:', error);
+    } catch (err) {
+      console.error('Invitation failed:', err);
+      setError(
+        err?.response?.data?.message ||
+        err?.message ||
+        'Unable to send staff invitation.'
+      );
     } finally {
       setLoading(false);
     }
@@ -225,6 +233,12 @@ const InviteStaff = ({ onClose, onSubmit }) => {
             </div>
 
             {/* Footer */}
+            {error && (
+              <div className="mx-6 mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                {error}
+              </div>
+            )}
+
             <div className="px-6 py-4 bg-[#FAF9F5] border-t border-[#EFECE4] flex flex-col-reverse sm:flex-row justify-end gap-3">
 
               <button

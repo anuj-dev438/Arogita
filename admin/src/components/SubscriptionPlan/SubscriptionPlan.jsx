@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   Search,
@@ -22,7 +23,8 @@ import {
   deactivateSubscriptionPlan,
 } from "../../services/subscriptionService";
 
-const SubscriptionPlan = () => {
+const SubscriptionPlan = ({ onCreatePlan }) => {
+  const navigate = useNavigate();
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -155,9 +157,9 @@ const SubscriptionPlan = () => {
 
           <button
             onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("open-create-subscription-plan")
-              )
+              onCreatePlan
+                ? onCreatePlan()
+                : navigate("/subscription-plans/create")
             }
             className="flex items-center gap-2 rounded-xl bg-[#1b462e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2e6445]"
           >
