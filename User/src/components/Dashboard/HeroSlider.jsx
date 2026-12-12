@@ -1,39 +1,49 @@
 
 import React, { useEffect, useState } from "react";
+import { getBanners } from "../../services/bannerService";
 
-const banners = [
-  {
-    id: 1,
-    title: "Nature's Goodness, Delivered Fresh.",
-    subtitle: "Enjoy the goodness of fresh dairy products every day.",
-    image: "/Images/banner1.jpg",
-  },
-  {
-    id: 2,
-    title: "Pure Freshness in Every Bite.",
-    subtitle: "Discover the taste of fresh and quality dairy products.",
-    image: "/Images/banner4.webp",
-  },
-  {
-    id: 3,
-    title: "A Healthier Way of Living.",
-    subtitle: "Bring natural nutrition and freshness to your family.",
-    image: "/Images/banner5.png",
-  },
-];
 const HeroSlider = () => {
+  const [banners, setBanners] = useState([]);
   const [current, setCurrent] = useState(0);
+  const [loading, setLoading] = useState(true);
 
+  // Fetch banners from backend
   useEffect(() => {
+    const fetchBanners = async () => {
+      try {
+        const data = await getBanners("HOME");
+        setBanners(data || []);
+      } catch (error) {
+        console.error("Failed to fetch banners:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBanners();
+  }, []);
+
+  // Automatic slider
+  useEffect(() => {
+    if (banners.length <= 1) return;
+
     const interval = setInterval(() => {
       setCurrent((prev) => (prev + 1) % banners.length);
     }, 2000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [banners.length]);
+
+  if (loading) {
+    return (
+      <section className="relative mx-auto mt-4 h-[270px] overflow-hidden rounded-2xl bg-[#244B37] sm:h-[320px] lg:h-[390px] mb-8" />
+    );
+  }
+
+  if (banners.length === 0) return null;
 
   return (
-    <section className="relative mx-auto mt-4 w-[100%] overflow-hidden rounded-2xl h-[270px] sm:h-[320px] lg:h-[390px] bg-[#244B37] mb-8">
+    <section className="relative mx-auto mt-4 w-full overflow-hidden rounded-2xl h-[270px] sm:h-[320px] lg:h-[390px] bg-[#244B37] mb-8">
 
       {banners.map((banner, index) => (
         <div
@@ -44,16 +54,15 @@ const HeroSlider = () => {
               : "opacity-0 z-0"
           }`}
           style={{
-            backgroundImage: `url(${banner.image})`,
+            backgroundImage: `url(${banner.imageUrl})`,
           }}
         >
 
-          {/* Uniform dark green overlay */}
+          {/* Dark green overlay */}
           <div className="absolute inset-0 bg-gradient-to-r from-[#173D2B]/90 via-[#173D2B]/65 to-[#173D2B]/20" />
 
-          {/* Content */}
+          {/* Banner Content */}
           <div className="relative z-10 flex h-full items-center px-6 sm:px-10 lg:px-16">
-
             <div className="max-w-xl text-[#FFFEF8]">
 
               <p className="mb-3 text-[10px] sm:text-xs font-semibold tracking-[3px] text-[#D6E8C9]">

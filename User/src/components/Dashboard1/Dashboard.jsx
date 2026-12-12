@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { MapPin, Leaf, Search, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -34,74 +34,6 @@ const getErrorMessage = (err) =>
   err?.message ||
   "Something went wrong. Please try again.";
 
-const PromoBannerSVG = () => (
-  <svg
-    className="promo-svg-art"
-    viewBox="0 0 646 220"
-    xmlns="http://www.w3.org/2000/svg"
-    preserveAspectRatio="xMidYMid slice"
-  >
-    <defs>
-      <linearGradient id="banner-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#edf8dc" />
-        <stop offset="100%" stopColor="#c8e6a5" />
-      </linearGradient>
-    </defs>
-
-    <rect width="646" height="220" fill="url(#banner-sky)" />
-    <circle cx="535" cy="48" r="27" fill="#fff0ad" />
-
-    <g fill="#ffffff" opacity="0.85">
-      <ellipse cx="120" cy="48" rx="38" ry="13" />
-      <ellipse cx="145" cy="43" rx="25" ry="17" />
-      <ellipse cx="170" cy="49" rx="30" ry="12" />
-      <ellipse cx="390" cy="70" rx="30" ry="11" />
-      <ellipse cx="414" cy="64" rx="22" ry="15" />
-    </g>
-
-    <path
-      d="M0 145 Q130 75 260 145 T520 130 T646 130 V220 H0Z"
-      fill="#91c66d"
-    />
-    <path
-      d="M0 170 Q150 115 300 165 T646 150 V220 H0Z"
-      fill="#69a957"
-    />
-    <path
-      d="M0 190 Q160 160 320 190 T646 180 V220 H0Z"
-      fill="#4d9148"
-    />
-
-    <g transform="translate(280 38)">
-      <path
-        d="M25 20 L115 20 L105 155 Q103 170 88 170 H52 Q37 170 35 155Z"
-        fill="#ffffff"
-        opacity="0.95"
-        stroke="#c7d7bd"
-        strokeWidth="4"
-      />
-      <path
-        d="M30 70 Q70 55 110 70 L105 155 Q103 170 88 170 H52 Q37 170 35 155Z"
-        fill="#f9fff1"
-      />
-      <path
-        d="M70 0 L70 110"
-        stroke="#d8eea8"
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-      <circle cx="70" cy="110" r="9" fill="#1b4d32" />
-      <path d="M70 110 Q50 80 42 105 Q50 125 70 110Z" fill="#75ad58" />
-      <path d="M70 110 Q90 80 98 105 Q90 125 70 110Z" fill="#75ad58" />
-    </g>
-
-    <g fill="#1b4d32">
-      <path d="M35 190 Q0 140 48 150 Q60 170 35 190Z" />
-      <path d="M610 190 Q580 140 630 150 Q640 170 610 190Z" />
-    </g>
-  </svg>
-);
-
 const formatDate = (value) => {
   if (!value) return "Not available";
 
@@ -128,6 +60,7 @@ export default function Dashboard1() {
   const [storeLoading, setStoreLoading] = useState(true);
   const [storeError, setStoreError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [storeRetry, setStoreRetry] = useState(0);
 
   // Other states
   const [cart, setCart] = useState({});
@@ -188,7 +121,7 @@ export default function Dashboard1() {
     };
   }, []);
 
-  // Fetch Dairy Store products from backend
+  // Fetch Dairy Store products
   useEffect(() => {
     let ignore = false;
 
@@ -221,23 +154,38 @@ export default function Dashboard1() {
       }
     };
 
-    // Debounce search API calls
-    const timer = setTimeout(() => {
-      fetchDairyStore();
-    }, 400);
+    const timer = setTimeout(fetchDairyStore, 400);
 
     return () => {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [searchQuery]);
+  }, [searchQuery, storeRetry]);
 
-  // Navigate to existing AddMoney page
+  // Navigation
   const handleAddMoney = () => {
     navigate("/AddMoney");
   };
 
-  // Wallet balance from backend
+  const handleShopNavigation = () => {
+    navigate("/shop");
+  };
+
+  const handleAddProduct = (product) => {
+    navigate("/Basket", {
+      state: {
+        productId: product.id,
+        product,
+        quantity: 1,
+      },
+    });
+  };
+
+  const handleRetryStore = () => {
+    setStoreRetry((prev) => prev + 1);
+  };
+
+  // Dashboard data
   const walletBalance = Number(
     dashboard?.walletBalance?.balance ?? 0
   );
@@ -245,8 +193,6 @@ export default function Dashboard1() {
   const tomorrow = dashboard?.tomorrowDelivery;
   const subscription = dashboard?.activeSubscription;
   const planSummary = tomorrow?.planSummary;
-
-  const banner = dashboard?.activeBanners?.[0];
 
   const deliveryItems = tomorrow?.items || [];
 
@@ -280,26 +226,17 @@ export default function Dashboard1() {
     dashboard?.addressIndicator ||
     "No delivery address available";
 
+  // Change quantity
   const handleChangeQty = () => {
     if (isPaused || !tomorrow?.cutoff?.canModify) return;
 
     setMilkQty((prev) => (prev >= 5 ? 1 : prev + 1));
   };
 
+  // Pause / Resume
   const handlePause = () => {
     setIsPaused((prev) => !prev);
   };
-
-  // Local cart counter
-  const handleAddProduct = (product) => {
-  navigate("/Basket", {
-    state: {
-      productId: product.id,
-      product: product,
-      quantity: 1,
-    },
-  });
-};
 
   // Dashboard loading
   if (loading) {
@@ -345,7 +282,7 @@ export default function Dashboard1() {
       <div className="max-w-6xl mx-auto">
 
         {/* Header */}
-        <header className="mb-4 text-left flex flex-col !gap-0">
+        <header className="mb-4 text-left">
           <h1 className="!m-0 !p-0 !text-[24px] md:!text-[30px] !font-bold !tracking-tight !text-[#17452F] !leading-[30px]">
             Home
           </h1>
@@ -359,40 +296,26 @@ export default function Dashboard1() {
         {/* Hero Grid */}
         <section className="grid grid-cols-1 lg:grid-cols-[1.75fr_1fr] gap-5">
 
-          {/* Promotional Banner */}
-          <div className="promo-banner">
-            <div className="promo-art-wrapper">
-              <PromoBannerSVG />
-            </div>
-
-            <div className="promo-content-box">
-              <span className="promo-label">
-                {banner?.subtitle || DASHBOARD_DATA.banner.label}
-              </span>
-
-              <h2>
-                {banner?.title || DASHBOARD_DATA.banner.title}
-              </h2>
-
-              <p>
-                {banner?.subtitle || DASHBOARD_DATA.banner.description}
-              </p>
-
-              <button
-                onClick={() => {
-                  if (banner?.targetUrl) {
-                    window.location.href = banner.targetUrl;
-                  } else {
-                    document
-                      .getElementById("shop-dairy-section")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }
-                }}
-                className="shop-now-btn"
-              >
-                {DASHBOARD_DATA.banner.buttonText}
-              </button>
-            </div>
+          {/* Promotional Banner - SVG completely removed */}
+          <div
+            onClick={handleShopNavigation}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleShopNavigation();
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label="Visit Aarogita Dairy Shop"
+            className="w-full min-h-[250px] overflow-hidden rounded-[20px] cursor-pointer"
+          >
+            <img
+              src="/Images/cowbanner.png"
+              alt="Aarogita Fresh Dairy Products"
+              className="w-full h-full min-h-[250px] object-cover rounded-[20px] hover:scale-[1.02] transition-transform duration-300"
+              loading="lazy"
+            />
           </div>
 
           {/* Tomorrow Delivery Card */}
@@ -409,7 +332,7 @@ export default function Dashboard1() {
                     : "NO UPCOMING DELIVERY")}
               </span>
 
-              <div className="flex justify-between items-start mt-3.5">
+              <div className="flex justify-between items-start mt-3.5 gap-2">
                 <div>
                   <h3 className="text-lg font-bold">
                     {tomorrow?.hasDelivery
@@ -426,7 +349,7 @@ export default function Dashboard1() {
                   </p>
                 </div>
 
-                <div className="text-[22px] font-bold">
+                <div className="text-[22px] font-bold whitespace-nowrap">
                   ₹{Number(deliveryPrice).toLocaleString("en-IN")}
                 </div>
               </div>
@@ -475,7 +398,6 @@ export default function Dashboard1() {
 
         {/* Stats Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-4">
-
           <div className="bg-white border border-[#eceae2] rounded-[14px] p-5 text-center shadow-2xs">
             <h3 className="text-[21px] font-bold text-[#2e6445]">
               ₹{walletBalance.toLocaleString("en-IN")}
@@ -539,7 +461,7 @@ export default function Dashboard1() {
             placeholder={DASHBOARD_DATA.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 border-none outline-none text-[13px] text-[#1e2420] bg-transparent placeholder-[#8c948e]"
+            className="flex-1 min-w-0 border-none outline-none text-[13px] text-[#1e2420] bg-transparent placeholder-[#8c948e]"
           />
 
           <button
@@ -555,7 +477,7 @@ export default function Dashboard1() {
           </button>
         </div>
 
-        {/* Shop Dairy - Database Products */}
+        {/* Shop Dairy */}
         <section id="shop-dairy-section" className="mt-6">
           <h2 className="!text-[19px] !font-bold !text-[#17452F] !mb-3 !opacity-100 !text-left">
             Shop dairy
@@ -585,7 +507,7 @@ export default function Dashboard1() {
 
               <button
                 type="button"
-                onClick={() => setSearchQuery((prev) => prev + " ")}
+                onClick={handleRetryStore}
                 className="mt-3 bg-[#2e6445] text-white px-5 py-2 rounded-lg text-xs font-semibold"
               >
                 Retry
@@ -596,11 +518,13 @@ export default function Dashboard1() {
           {/* Product Cards */}
           {!storeLoading && !storeError && (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-
               {products.map((product) => {
                 const outOfStock =
                   product.stockStatus === "OUT_OF_STOCK" ||
                   product.inStock === false;
+
+                const comingSoon =
+                  product.stockStatus === "COMING_SOON";
 
                 return (
                   <div
@@ -608,15 +532,18 @@ export default function Dashboard1() {
                     className="bg-white border border-[#eceae2] rounded-2xl p-4 flex flex-col justify-between shadow-2xs"
                   >
                     {/* Product Image */}
-                    <div className="w-[118px] h-[118px] bg-[#f3efe6] rounded-2xl mx-auto mb-4 flex items-center justify-center overflow-hidden">
+                    <div className="w-full h-[180px] bg-[#f3efe6] rounded-2xl mb-4 flex items-center justify-center overflow-hidden">
                       {product.imageUrl ? (
                         <img
                           src={product.imageUrl}
-                          alt={product.name}
-                          className="w-full h-full object-contain"
+                          alt={product.name || "Dairy product"}
+                          className="w-full h-full object-cover"
                           loading="lazy"
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
+                            e.currentTarget.parentElement.classList.add(
+                              "image-fallback"
+                            );
                           }}
                         />
                       ) : (
@@ -658,7 +585,7 @@ export default function Dashboard1() {
                         </p>
                       )}
 
-                      {product.stockStatus === "COMING_SOON" && (
+                      {comingSoon && (
                         <p className="text-[11px] text-orange-600 font-semibold mt-2">
                           Coming soon
                         </p>
@@ -668,24 +595,28 @@ export default function Dashboard1() {
                     {/* Price and Add to Cart */}
                     <div className="flex justify-between items-center mt-4 gap-2">
                       <span className="text-base font-bold text-[#1e2420]">
-                        ₹{Number(product.startingPrice || 0).toLocaleString("en-IN")}
+                        ₹
+                        {Number(
+                          product.startingPrice || 0
+                        ).toLocaleString("en-IN")}
                       </span>
 
                       <button
                         type="button"
-                        onClick={() => handleAddProduct(product.id)}
-                        disabled={outOfStock}
+                        onClick={() => handleAddProduct(product)}
+                        disabled={outOfStock || comingSoon}
                         title={
-                          outOfStock
-                            ? "Product out of stock"
+                          outOfStock || comingSoon
+                            ? "Product unavailable"
                             : "Add to cart"
                         }
                         className="bg-[#FFF1B8] text-black px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold hover:bg-[#FFE58A] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Plus size={15} />
-
                         {outOfStock
                           ? "Unavailable"
+                          : comingSoon
+                          ? "Coming Soon"
                           : cart[product.id]
                           ? `Added (${cart[product.id]})`
                           : "Add to Cart"}
@@ -711,73 +642,6 @@ export default function Dashboard1() {
           )}
         </section>
       </div>
-
-      {/* Promotional Banner CSS */}
-      <style>{`
-        .promo-banner {
-          background: #d8eea8;
-          border-radius: 20px;
-          overflow: hidden;
-          box-shadow: 0 4px 15px rgba(27, 77, 50, 0.06);
-          display: flex;
-          flex-direction: column;
-          border: 1px solid #c2e294;
-          min-height: 295px;
-        }
-
-        .promo-art-wrapper {
-          width: 100%;
-          height: 150px;
-          overflow: hidden;
-        }
-
-        .promo-svg-art {
-          width: 100%;
-          height: 150px;
-          display: block;
-        }
-
-        .promo-content-box {
-          padding: 20px 24px;
-          background-color: #d8eea8;
-        }
-
-        .promo-label {
-          font-size: 12px;
-          font-weight: 700;
-          color: #1b4d32;
-        }
-
-        .promo-content-box h2 {
-          font-size: 22px;
-          font-weight: 800;
-          color: #1b4d32;
-          margin: 4px 0 6px;
-          line-height: 1.2;
-        }
-
-        .promo-content-box p {
-          font-size: 13px;
-          color: #3b5c32;
-          margin-bottom: 16px;
-        }
-
-        .shop-now-btn {
-          background: #1b4d32;
-          color: white;
-          border: none;
-          padding: 9px 18px;
-          border-radius: 10px;
-          font-weight: 600;
-          font-size: 13px;
-          cursor: pointer;
-          transition: background-color 0.2s ease;
-        }
-
-        .shop-now-btn:hover {
-          background: #266b44;
-        }
-      `}</style>
     </div>
   );
 }

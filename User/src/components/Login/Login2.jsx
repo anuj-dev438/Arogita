@@ -1,23 +1,27 @@
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Mail,
   Lock,
   Leaf,
   CalendarDays,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 import { authAPI } from "../../services/api";
+import { addToCart } from "../../services/cart";
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
+const [showPassword,setShowPassword]=useState(false);
   const handleLogin = async (e) => {
     e.preventDefault();
 
@@ -30,13 +34,32 @@ const LoginPage = () => {
         password,
       });
 
-      if (response.success) {
-        navigate("/dashboard");
+      if (!response.success) {
+        setError(response.message || "Login failed. Please try again.");
+        return;
+      }
+
+      // Check whether login started from Add to Cart
+      if (location.state?.from === "cart") {
+        const variantId = location.state?.variantId;
+
+        if (!variantId) {
+          setError("Product variant not found. Please add the product again.");
+          return;
+        }
+
+        // Add selected product to backend cart
+        await addToCart(variantId, 1);
+
+        // Open basket after successful addition
+        navigate("/basket", { replace: true });
       } else {
-        setError(response.message || "Login failed");
+        // Normal login
+        navigate("/dashboard", { replace: true });
       }
     } catch (err) {
-      setError(err.message || "Unable to login. Please try again.");
+      console.error("Login error:", err);
+      setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -53,7 +76,6 @@ const LoginPage = () => {
             alt="Aarogita"
             className="h-9 w-9 object-contain"
           />
-
           <span className="text-sm font-bold text-[#0B3D27]">
             आरोगिता
           </span>
@@ -167,7 +189,7 @@ const LoginPage = () => {
 
                 <div className="flex h-[43px] items-center rounded-lg border border-[#D8E1D9] bg-white px-3 focus-within:border-[#32745B]">
                   <input
-                    type="password"
+                    type={showPassword?"tetx":"password"}
                     name="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -176,8 +198,22 @@ const LoginPage = () => {
                     placeholder="Enter your password"
                     className="h-full w-full bg-transparent text-[12px] text-[#263B2E] outline-none placeholder:text-[#87948A]"
                   />
+<button type="button"
+onClick={()=>setShowPassword((prev)=>!prev)}
 
-                  <Lock size={16} className="shrink-0 text-[#526B5B]" />
+
+   className="ml-2 flex shrink-0 items-center justify-center text-[#526B5B] hover:text-[#245A43]"
+      aria-label={showPassword ? "Hide password" : "Show password"}
+    
+      >
+      {showPassword ? (
+        <EyeOff size={17} />
+      ) : (
+        <Eye size={17} />
+      )}
+
+</button>
+                  
                 </div>
               </div>
 
