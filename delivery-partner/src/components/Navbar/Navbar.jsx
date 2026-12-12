@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -8,35 +8,98 @@ import {
   LogOut,
   User,
 } from 'lucide-react';
+
 import { authAPI } from '../../services/api';
 import { getProfile } from '../../services/deliveryService';
+import { notificationService } from '../../services/notificationService';
 
 const getInitials = (name) => {
   if (!name) return 'DP';
+
   const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
 const Navbar = () => {
   const navigate = useNavigate();
+
   const [partnerName, setPartnerName] = useState('Delivery Partner');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
+  // Fetch delivery partner profile
   useEffect(() => {
-    getProfile()
-      .then((res) => {
-        const name = res.data?.personalDetails?.fullName;
-        if (name) setPartnerName(name);
-      })
-      .catch(() => {});
+    const fetchProfile = async () => {
+      try {
+        const res = await getProfile();
+
+        const name = res?.data?.personalDetails?.fullName;
+
+        if (name) {
+          setPartnerName(name);
+        }
+      } catch (error) {
+        console.error('Profile fetch failed:', error);
+      }
+    };
+
+    fetchProfile();
   }, []);
 
+  // Fetch unread notification count
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const res = await notificationService.getUnreadCount();
+
+      // Handle common API response structures
+      const data = res?.data?.data ?? res?.data ?? res;
+
+      const count = Number(
+        data?.unreadCount ??
+        data?.count ??
+        (typeof data === 'number' ? data : 0)
+      );
+
+      setUnreadCount(
+        Number.isFinite(count) ? count : 0
+      );
+    } catch (error) {
+      console.error('Unread notification count failed:', error);
+    }
+  }, []);
+
+  // Initial fetch + automatic refresh
+  useEffect(() => {
+    fetchUnreadCount();
+
+    const interval = setInterval(() => {
+      fetchUnreadCount();
+    }, 30000);
+
+    // Refresh when user returns to browser tab
+    const handleFocus = () => {
+      fetchUnreadCount();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [fetchUnreadCount]);
+
+  // Logout
   const handleLogout = async () => {
     try {
       await authAPI.logout();
-    } catch {
-      // Ignore error and redirect to login anyway
+    } catch (error) {
+      console.error('Logout error:', error);
     } finally {
       setMenuOpen(false);
       navigate('/login');
@@ -53,7 +116,7 @@ const Navbar = () => {
     }`;
 
   return (
-    <nav className="sticky top-0 z-50 w-full bg-[#1b462d] shadow-lg shadow-black/10">
+    <nav className="sticky top-0 z-50 w-full bg-[#2E6445] shadow-lg shadow-black/10">
 
       <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-10">
 
@@ -73,7 +136,7 @@ const Navbar = () => {
               />
             </NavLink>
 
-            {/* Navigation Links */}
+            {/* Desktop Navigation */}
             <div className="hidden sm:flex items-center gap-2">
 
               <NavLink to="/Today-Delivery" className={navClass}>
@@ -108,7 +171,13 @@ const Navbar = () => {
             {/* Notifications */}
             <NavLink
               to="/notifications"
-              aria-label="Notifications"
+              aria-label={`Notifications${
+                unreadCount > 0 ? `, ${unreadCount} unread` : ''
+              }`}
+              onClick={() => {
+                // Refresh count when notification page is opened
+                fetchUnreadCount();
+              }}
               className={({ isActive }) =>
                 `relative p-2.5 rounded-xl transition-all ${
                   isActive
@@ -118,6 +187,13 @@ const Navbar = () => {
               }
             >
               <Bell size={21} strokeWidth={1.9} />
+
+              {/* Unread Count Badge */}
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-red-500 border-2 border-[#2E6445] text-white text-[10px] font-bold flex items-center justify-center shadow-md">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </NavLink>
 
             {/* Divider */}
@@ -125,6 +201,7 @@ const Navbar = () => {
 
             {/* Profile & Logout */}
             <div className="relative flex items-center gap-2">
+
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
@@ -139,7 +216,8 @@ const Navbar = () => {
                   <p className="text-sm font-semibold text-white">
                     {partnerName}
                   </p>
-                  <p className="text-[11px] text-white/65 mt-1">
+
+                  <p className="text-[11px] text-white/75 mt-1">
                     Delivery Partner
                   </p>
                 </div>
@@ -150,8 +228,10 @@ const Navbar = () => {
                 />
               </button>
 
+              {/* Profile Dropdown */}
               {menuOpen && (
                 <div className="absolute right-0 top-13 w-44 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 z-50">
+
                   <NavLink
                     to="/"
                     onClick={() => setMenuOpen(false)}
@@ -160,6 +240,7 @@ const Navbar = () => {
                     <User size={14} className="text-[#1b462d]" />
                     <span>My profile</span>
                   </NavLink>
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -168,6 +249,7 @@ const Navbar = () => {
                     <LogOut size={14} />
                     <span>Logout</span>
                   </button>
+
                 </div>
               )}
             </div>

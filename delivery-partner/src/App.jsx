@@ -8,6 +8,7 @@ import TodaysDeliveries from './components/TodaysDeliveries/TodaysDeliveries';
 import DeliveryDetail from './components/DeliveryDetail/DeliveryDetail';
 import CantDeliver from './components/CantDeliver/CantDeliver';
 import DeliveryComplete from './components/DeliveryComplete/DeliveryComplete';
+import Notifications from './components/Notification/Notifications';
 import './App.css';
 import Login from './components/Login/Login';
 function App() {
@@ -51,6 +52,11 @@ function App() {
 
     </>
   }/>
+
+<Route path='/notifications' element={<>
+  <Navbar />
+  <Notifications />
+  </>}/>
 
       </Routes>
     </div>
