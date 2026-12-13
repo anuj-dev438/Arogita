@@ -30,11 +30,17 @@ export const updateProduct = async (productId, data) => {
 };
 
 // Update product status
+// Update product status using PATCH /products/:id
 export const updateProductStatus = async (productId, status) => {
-  const response = await api.patch(
-    `/products/${productId}/status`,
-    { status }
-  );
+  const response = await api.patch(`/products/${productId}`, {
+    status,
+  });
+
+  return response.data;
+};
+
+export const deleteProduct = async (productId) => {
+  const response = await api.delete(`/products/${productId}`);
   return response.data;
 };
 
@@ -132,3 +138,6 @@ export const checkDateAvailability = async (data) => {
   );
   return response.data;
 };
+
+//create product 
+

@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   ListFilter,
@@ -9,6 +10,7 @@ import {
   ChevronDown,
   RefreshCw,
   Truck,
+  Eye,
 } from "lucide-react";
 
 import {
@@ -37,6 +39,7 @@ const getJobStatus = (status = "") => {
   if (value.includes("DELIVERED")) return "Delivered";
   if (value.includes("FAIL") || value.includes("MISSED")) return "Missed";
   if (value.includes("ROUTE") || value.includes("PICKED")) return "On route";
+
   if (
     value.includes("UNASSIGNED") ||
     value.includes("READY_FOR_DISPATCH") ||
@@ -102,7 +105,7 @@ const getWeekDates = (date) => {
     current.setDate(monday.getDate() + index);
 
     return {
-      date: current.toISOString().slice(0, 10),
+      date: current.toLocaleDateString("en-CA"),
       day: current.toLocaleDateString("en-IN", { weekday: "short" }),
       number: current.getDate(),
     };
@@ -110,6 +113,8 @@ const getWeekDates = (date) => {
 };
 
 const Deliveries = () => {
+  const navigate = useNavigate();
+
   const today = new Date().toLocaleDateString("en-CA");
 
   const [selectedDate, setSelectedDate] = useState(today);
@@ -144,8 +149,8 @@ const Deliveries = () => {
 
       setError(
         err?.response?.data?.message ||
-        err?.message ||
-        "Unable to load deliveries."
+          err?.message ||
+          "Unable to load deliveries."
       );
     } finally {
       setLoading(false);
@@ -213,7 +218,11 @@ const Deliveries = () => {
     return [
       { id: 1, label: "Total delivery stops", count: jobs.length },
       { id: 2, label: "Delivered", count: delivered },
-      { id: 3, label: "Pending / Unassigned", count: unassigned + missed },
+      {
+        id: 3,
+        label: "Pending / Unassigned",
+        count: unassigned + missed,
+      },
     ];
   }, [jobs]);
 
@@ -239,6 +248,23 @@ const Deliveries = () => {
       default:
         return "bg-gray-100 text-gray-700";
     }
+  };
+
+  // Navigate to the selected stop details page
+  const handleViewDetails = (job) => {
+    const jobId = getJobId(job);
+
+    if (!jobId) {
+      alert("Delivery Job ID is missing.");
+      return;
+    }
+
+    navigate(`/deliveries/${jobId}`, {
+      state: {
+        job,
+        selectedDate,
+      },
+    });
   };
 
   const handleSelectAll = (event) => {
@@ -283,7 +309,6 @@ const Deliveries = () => {
     try {
       setAssigning(true);
 
-      // Backend exposes individual assignment, so assign each selected order.
       for (const job of validJobs) {
         await assignDeliveryJob({
           orderId: getOrderId(job),
@@ -300,7 +325,7 @@ const Deliveries = () => {
 
       alert(
         err?.response?.data?.message ||
-        "Unable to assign delivery partner."
+          "Unable to assign delivery partner."
       );
 
       await loadDeliveries(false);
@@ -330,7 +355,7 @@ const Deliveries = () => {
 
       alert(
         err?.response?.data?.message ||
-        "Auto assignment failed."
+          "Auto assignment failed."
       );
     } finally {
       setAutoAssigning(false);
@@ -367,7 +392,7 @@ const Deliveries = () => {
             <button
               onClick={() => loadDeliveries(false)}
               disabled={refreshing}
-              className="inline-flex items-center gap-2 border border-[#E2E0D8] bg-white px-4 py-2.5 rounded-lg text-sm"
+              className="inline-flex items-center gap-2 border border-[#E2E0D8] bg-white px-4 py-2.5 rounded-lg text-sm disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
@@ -638,16 +663,16 @@ const Deliveries = () => {
                           </span>
                         </td>
 
+                        {/* View Details Action */}
                         <td className="py-4 pr-5 pl-4 text-right">
                           <button
-                            onClick={() => {
-                              if (id) {
-                                window.alert(`Delivery Job ID: ${id}`);
-                              }
-                            }}
-                            className="text-xs font-semibold text-[#1A4331] hover:underline"
+                            type="button"
+                            onClick={() => handleViewDetails(job)}
+                            disabled={!id}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A4331] hover:text-[#2E6445] hover:underline disabled:opacity-40"
                           >
-                            View stop
+                            <Eye className="w-3.5 h-3.5" />
+                            View Details
                           </button>
                         </td>
                       </tr>

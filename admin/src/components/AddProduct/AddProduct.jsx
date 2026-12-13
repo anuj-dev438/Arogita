@@ -230,23 +230,27 @@ const AddProduct = ({ onBack, onProductCreated }) => {
     'bg-white border border-[#E6E4DC] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)]';
 
   return (
-    <div className="min-h-screen bg-[#FCFBF7] font-sans text-[#1B4332] pb-10">
+    <div className="min-h-screen bg-[#FCFBF7] font-sans text-[#1B4332] pb-6">
 
       <div className="max-w-5xl mx-auto">
 
         {/* HEADER */}
 
-        <div className="flex items-center gap-3 mb-7">
-          <button
+        <div className='text-left'>
+ <button
             type="button"
             onClick={handleBack}
             className="p-2 rounded-lg border border-[#E2E0D8] bg-white hover:bg-[#F5F4EE]"
           >
             <ArrowLeft size={19} />
           </button>
+        </div>
+
+        <div className="flex items-center gap-3 mb-4 text-left">
+         
 
           <div>
-             <h1 className="!text-3xl sm:text-3xl font-medium !text-[#1A4331]">
+             <h1 className="!text-3xl sm:text-3xl font-medium !mb-2 !text-[#1A4331]">
               Add new product
             </h1>
             <p className="text-sm text-[#6B7267] mt-1">
@@ -262,12 +266,12 @@ const AddProduct = ({ onBack, onProductCreated }) => {
           <section className={sectionClass}>
             <div className="flex items-center gap-2 mb-5">
               <Package size={19} />
-              <h2 className="text-lg font-semibold text-[#1A4331]">
+              <h2 className="text-lg font-semibold text-left !text-[#1A4331]">
                 Product information
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
 
               <div>
                 <label className={labelClass}>
@@ -383,7 +387,7 @@ const AddProduct = ({ onBack, onProductCreated }) => {
                 <Milk size={19} />
 
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1A4331]">
+                  <h2 className="text-lg font-semibold text-left !text-[#1A4331]">
                     Product variants
                   </h2>
 
@@ -426,7 +430,7 @@ const AddProduct = ({ onBack, onProductCreated }) => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left">
 
                     <div>
                       <label className={labelClass}>
@@ -602,11 +606,11 @@ const AddProduct = ({ onBack, onProductCreated }) => {
           {/* DELIVERY DETAILS */}
 
           <section className={sectionClass}>
-            <h2 className="text-lg font-semibold text-[#1A4331] mb-5">
+            <h2 className="text-lg font-semibold text-left !text-[#1A4331] mb-5">
               Delivery information
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
 
               <div>
                 <label className={labelClass}>
@@ -670,11 +674,11 @@ const AddProduct = ({ onBack, onProductCreated }) => {
           {/* ADDITIONAL DETAILS */}
 
           <section className={sectionClass}>
-            <h2 className="text-lg font-semibold text-[#1A4331] mb-5">
+            <h2 className="text-lg font-semibold text-left !text-[#1A4331] mb-5">
               Additional details
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
 
               <div>
                 <label className={labelClass}>

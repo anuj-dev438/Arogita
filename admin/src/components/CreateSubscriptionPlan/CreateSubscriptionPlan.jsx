@@ -282,22 +282,24 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
   // =====================================
 
   return (
-    <div className="min-h-screen bg-[#FCFBF7] p-4 md:p-6">
+    <div className="min-h-screen bg-[#FCFBF7] p-1 md:p-2">
       <div className="mx-auto max-w-4xl">
 
         {/* HEADER */}
-
-        <div className="mb-6 flex items-center gap-3">
-          <button
+        <div className="text-left">
+ <button
             type="button"
             onClick={handleBack}
-            className="rounded-lg border border-[#E2E0D8] bg-white p-2 hover:bg-gray-50"
+            className="rounded-lg border border-[#E2E0D8] bg-white p-2 hover:bg-gray-50 text-left"
           >
             <ArrowLeft size={19} />
           </button>
+          </div>
+        <div className="mb-4 flex items-center gap-1 text-left">
+         
 
           <div>
-            <h1 className="text-2xl font-bold text-[#1B4332]">
+            <h1 className="!text-3xl font-bold !mb-2 !text-[#1B4332]">
               Create Subscription Plan
             </h1>
 
@@ -327,11 +329,11 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
           {/* BASIC DETAILS */}
 
           <section className="rounded-2xl border border-[#E6E4DC] bg-white p-5 md:p-6">
-            <h2 className="mb-5 text-lg font-bold text-[#1B4332]">
+            <h2 className="mb-5 text-lg font-bold text-left !text-[#1B4332]">
               Basic Information
             </h2>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 text-left">
               <div>
                 <label className="mb-2 block text-sm font-medium">
                   Plan Name *
@@ -382,11 +384,11 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
           {/* BILLING DETAILS */}
 
           <section className="rounded-2xl border border-[#E6E4DC] bg-white p-5 md:p-6">
-            <h2 className="mb-5 text-lg font-bold text-[#1B4332]">
+            <h2 className="mb-5 text-lg font-bold text-left !text-[#1B4332]">
               Billing & Duration
             </h2>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3 text-left">
               <div>
                 <label className="mb-2 block text-sm font-medium">
                   Billing Type *
@@ -444,7 +446,7 @@ const CreateSubscriptionPlan = ({ onBack, onSuccess }) => {
           <section className="rounded-2xl border border-[#E6E4DC] bg-white p-5 md:p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-[#1B4332]">
+                <h2 className="text-lg font-bold text-left !text-[#1B4332]">
                   Plan Products
                 </h2>
 

@@ -25,6 +25,7 @@ import InviteStaff from "./components/InviteStaff/InviteStaff";
 import AdminSendNotification from "./components/Notification/Notification";
 import SubscriptionPlan from "./components/SubscriptionPlan/SubscriptionPlan";
 import CreateSubscriptionPlan from "./components/CreateSubscriptionPlan/CreateSubscriptionPlan";
+import StopDetails from "./components/StopDetails/StopDetails";
 
 import "./App.css";
 
@@ -114,6 +115,20 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
+{/* Stop Details */}
+<Route
+  path="/deliveries/:jobId"
+  element={
+    <ProtectedRoute>
+      <AdminLayout title="Stop Details">
+        <StopDetails />
+      </AdminLayout>
+    </ProtectedRoute>
+  }
+/>
+
+
 
       {/* Orders */}
       <Route

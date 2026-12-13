@@ -1,145 +1,226 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { Search, ListFilter, Plus } from 'lucide-react';
-import InviteStaff from '../InviteStaff/InviteStaff';
-import api from '../../services/api';
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { Search, ListFilter, Plus } from "lucide-react";
+import InviteStaff from "../InviteStaff/InviteStaff";
+import api from "../../services/api";
+
+const extractUsers = (response) => {
+  const root = response?.data;
+
+  // Handle common API response structures
+  const data = root?.data ?? root;
+
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.users)) return data.users;
+  if (Array.isArray(data?.staff)) return data.staff;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.results)) return data.results;
+
+  return [];
+};
+
+const formatLastActive = (date) => {
+  if (!date) return "-";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "-";
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
 
 const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState('staff_members');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState("staff_members");
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const [showInviteStaff, setShowInviteStaff] = useState(false);
 
-  // Fetch staff members from backend (/users filtered by staff roles)
-  const fetchStaff = async () => {
+  // Fetch ADMIN and SUPPORT staff
+  const fetchStaff = useCallback(async () => {
     try {
       setLoading(true);
-      setError('');
+      setError("");
 
-      const [adminRes, supportRes] = await Promise.all([
-        api.get('/users', { params: { role: 'ADMIN', limit: 100 } }),
-        api.get('/users', { params: { role: 'SUPPORT', limit: 100 } }),
-      ]);
+      const requests = [
+        {
+          role: "ADMIN",
+          request: api.get("/users", {
+            params: { role: "ADMIN", limit: 100 },
+          }),
+        },
+        {
+          role: "SUPPORT",
+          request: api.get("/users", {
+            params: { role: "SUPPORT", limit: 100 },
+          }),
+        },
+      ];
 
-      const extractList = (res) => {
-        const data = res.data?.data;
-        if (Array.isArray(data)) return data;
-        return data?.users || data?.staff || data?.items || [];
-      };
+      const results = await Promise.allSettled(
+        requests.map((item) => item.request)
+      );
 
-      const combined = [...extractList(adminRes), ...extractList(supportRes)];
-      const seen = new Set();
-      const members = combined
-        .filter((member) => {
-          if (!member?.id || seen.has(member.id)) return false;
-          seen.add(member.id);
-          return true;
-        })
-        .map((member) => ({
-          ...member,
-          scope:
-            member.scope ||
-            (member.role === 'ADMIN' ? 'Full Access' : 'Support'),
-          lastActive:
-            member.lastActive ||
-            (member.lastLoginAt
-              ? new Date(member.lastLoginAt).toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })
-              : '-'),
-        }));
+      const combined = [];
+      const failedRoles = [];
+
+      results.forEach((result, index) => {
+        const role = requests[index].role;
+
+        if (result.status === "fulfilled") {
+          console.log(`${role} users response:`, result.value.data);
+          combined.push(...extractUsers(result.value));
+        } else {
+          console.error(
+            `${role} users API failed:`,
+            result.reason?.response?.data || result.reason
+          );
+
+          failedRoles.push(role);
+        }
+      });
+
+      // If both requests fail, show the API error
+      if (failedRoles.length === requests.length) {
+        throw new Error(
+          "Unable to load staff. Both ADMIN and SUPPORT API requests failed. Check backend validation."
+        );
+      }
+
+      // Remove duplicate users
+      const uniqueUsers = [
+        ...new Map(
+          combined
+            .filter((member) => member?.id)
+            .map((member) => [member.id, member])
+        ).values(),
+      ];
+
+      const members = uniqueUsers.map((member) => ({
+        ...member,
+
+        scope:
+          member.scope ||
+          (member.role === "ADMIN" ? "Full Access" : "Support"),
+
+        lastActive:
+          member.lastActive ||
+          formatLastActive(member.lastLoginAt),
+      }));
 
       setStaffList(members);
+
+      // Display partial API failure without discarding successful results
+      if (failedRoles.length > 0) {
+        setError(
+          `${failedRoles.join(" and ")} staff could not be loaded. Showing available staff.`
+        );
+      }
     } catch (err) {
-      console.error('Staff API Error:', err);
+      console.error("Staff API Error:", err);
+
+      setStaffList([]);
 
       setError(
-        err.response?.data?.message ||
-        'Unable to load staff members.'
+        err.response?.data?.error?.message ||
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to load staff members."
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchStaff();
-  }, []);
+  }, [fetchStaff]);
 
   // Status badge styling
   const getStatusBadgeStyle = (status) => {
     switch (status?.toLowerCase()) {
-      case 'active':
-        return 'bg-[#E5F2E8] text-[#1D4E35]';
+      case "active":
+        return "bg-[#E5F2E8] text-[#1D4E35]";
 
-      case 'invited':
-        return 'bg-[#F3F2EC] text-[#4E594C]';
+      case "invited":
+        return "bg-[#F3F2EC] text-[#4E594C]";
 
-      case 'suspended':
-        return 'bg-[#FBEAEA] text-[#B83232]';
+      case "suspended":
+        return "bg-[#FBEAEA] text-[#B83232]";
 
       default:
-        return 'bg-gray-100 text-gray-700';
+        return "bg-gray-100 text-gray-700";
     }
   };
 
-  // Search and filter staff
+  // Search and filter
   const filteredStaff = useMemo(() => {
     return staffList.filter((member) => {
-      const search = searchQuery.toLowerCase();
+      const search = searchQuery.trim().toLowerCase();
 
       const matchesSearch =
-        (member.name || '').toLowerCase().includes(search) ||
-        (member.email || '').toLowerCase().includes(search) ||
-        (member.role || '').toLowerCase().includes(search) ||
-        (member.scope || '').toLowerCase().includes(search);
+        (member.name || "").toLowerCase().includes(search) ||
+        (member.email || "").toLowerCase().includes(search) ||
+        (member.role || "").toLowerCase().includes(search) ||
+        (member.scope || "").toLowerCase().includes(search);
 
-      const status = (member.status || '').toLowerCase();
+      const status = (member.status || "").toLowerCase();
 
       const matchesTab =
-        activeTab === 'staff_members' ||
+        activeTab === "staff_members" ||
         status === activeTab.toLowerCase();
 
       return matchesSearch && matchesTab;
     });
   }, [staffList, searchQuery, activeTab]);
 
-  // Dynamic statistics
-  const staffStats = useMemo(() => [
-    {
-      id: 1,
-      label: 'Total staff',
-      count: staffList.length,
-    },
-    {
-      id: 2,
-      label: 'Active staff',
-      count: staffList.filter(
-        (member) => member.status?.toLowerCase() === 'active'
-      ).length,
-    },
-    {
-      id: 3,
-      label: 'Invited staff',
-      count: staffList.filter(
-        (member) => member.status?.toLowerCase() === 'invited'
-      ).length,
-    },
-  ], [staffList]);
+  // Statistics
+  const staffStats = useMemo(
+    () => [
+      {
+        id: 1,
+        label: "Total staff",
+        count: staffList.length,
+      },
+      {
+        id: 2,
+        label: "Active staff",
+        count: staffList.filter(
+          (member) => member.status?.toLowerCase() === "active"
+        ).length,
+      },
+      {
+        id: 3,
+        label: "Invited staff",
+        count: staffList.filter(
+          (member) => member.status?.toLowerCase() === "invited"
+        ).length,
+      },
+    ],
+    [staffList]
+  );
 
-  // Select all visible staff
+  // Select all visible staff without clearing other selections
   const handleSelectAll = (e) => {
+    const visibleIds = filteredStaff.map((member) => member.id);
+
     if (e.target.checked) {
-      setSelectedIds(filteredStaff.map((member) => member.id));
+      setSelectedIds((prev) => [
+        ...new Set([...prev, ...visibleIds]),
+      ]);
     } else {
-      setSelectedIds([]);
+      setSelectedIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id))
+      );
     }
   };
 
@@ -152,22 +233,20 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
     );
   };
 
-  // Handle invitation form submission
+  // Invite staff
   const handleInviteSubmit = async (formData) => {
-    try {
-      if (!onInviteStaff) {
-        throw new Error(
-          'Staff invitation endpoint is not available on the backend yet. Please wire POST /api/v1/users/invite.'
-        );
-      }
+    if (!onInviteStaff) {
+      throw new Error(
+        "Staff invitation API is not connected. Please configure the backend invitation endpoint."
+      );
+    }
 
+    try {
       await onInviteStaff(formData);
       setShowInviteStaff(false);
-
-      // Refresh staff list after invitation
       await fetchStaff();
     } catch (err) {
-      console.error('Staff invitation error:', err);
+      console.error("Staff invitation error:", err);
       throw err;
     }
   };
@@ -249,10 +328,10 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
             {/* Status Tabs */}
             <div className="flex flex-wrap items-center gap-2 mb-6">
               {[
-                { id: 'staff_members', label: 'All staff' },
-                { id: 'active', label: 'Active' },
-                { id: 'invited', label: 'Invited' },
-                { id: 'suspended', label: 'Suspended' },
+                { id: "staff_members", label: "All staff" },
+                { id: "active", label: "Active" },
+                { id: "invited", label: "Invited" },
+                { id: "suspended", label: "Suspended" },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -260,8 +339,8 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     activeTab === tab.id
-                      ? 'bg-[#1B4332] text-white'
-                      : 'bg-white border border-[#E2E0D8] text-[#1A4331]'
+                      ? "bg-[#1B4332] text-white"
+                      : "bg-white border border-[#E2E0D8] text-[#1A4331]"
                   }`}
                 >
                   {tab.label}
@@ -280,22 +359,22 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
                 <div className="py-12 text-center text-sm text-[#6B7267]">
                   Loading staff members...
                 </div>
-              ) : error ? (
-                <div className="py-8 text-center">
-                  <p className="text-sm text-red-600 mb-3">
-                    {error}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={fetchStaff}
-                    className="bg-[#1B4332] text-white px-4 py-2 rounded-lg text-sm"
-                  >
-                    Retry
-                  </button>
-                </div>
               ) : (
                 <>
+                  {error && (
+                    <div className="px-4 py-3 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <p className="text-sm text-amber-800">{error}</p>
+
+                      <button
+                        type="button"
+                        onClick={fetchStaff}
+                        className="bg-[#1B4332] text-white px-4 py-2 rounded-lg text-sm"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
@@ -313,26 +392,11 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
                             />
                           </th>
 
-                          <th className="py-3.5 px-4">
-                            Name / Email
-                          </th>
-
-                          <th className="py-3.5 px-4">
-                            Role
-                          </th>
-
-                          <th className="py-3.5 px-4">
-                            Scope
-                          </th>
-
-                          <th className="py-3.5 px-4">
-                            Last active
-                          </th>
-
-                          <th className="py-3.5 px-4">
-                            Status
-                          </th>
-
+                          <th className="py-3.5 px-4">Name / Email</th>
+                          <th className="py-3.5 px-4">Role</th>
+                          <th className="py-3.5 px-4">Scope</th>
+                          <th className="py-3.5 px-4">Last active</th>
+                          <th className="py-3.5 px-4">Status</th>
                           <th className="py-3.5 px-4 text-right"></th>
                         </tr>
                       </thead>
@@ -353,31 +417,33 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
 
                             <td className="py-4 px-4">
                               <div className="font-semibold text-[#1A4331] text-xs">
-                                {member.name || '-'}
+                                {member.name || "-"}
                               </div>
 
                               <div className="text-xs text-[#6B7267] mt-0.5">
-                                {member.email || '-'}
+                                {member.email || "-"}
                               </div>
                             </td>
 
                             <td className="py-4 px-4 text-xs">
-                              {member.role || '-'}
+                              {member.role || "-"}
                             </td>
 
                             <td className="py-4 px-4 text-xs">
-                              {member.scope || '-'}
+                              {member.scope || "-"}
                             </td>
 
                             <td className="py-4 px-4 text-xs">
-                              {member.lastActive || '-'}
+                              {member.lastActive || "-"}
                             </td>
 
                             <td className="py-4 px-4">
                               <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadgeStyle(member.status)}`}
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadgeStyle(
+                                  member.status
+                                )}`}
                               >
-                                {member.status || 'Unknown'}
+                                {member.status || "Unknown"}
                               </span>
                             </td>
 
@@ -409,11 +475,12 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
 
                   <div className="px-4 py-3 border-t border-[#EFECE4] bg-white text-xs text-[#6B7267]">
                     Showing {filteredStaff.length} records
+                    {selectedIds.length > 0 &&
+                      ` · ${selectedIds.length} selected`}
                   </div>
                 </>
               )}
             </div>
-
           </div>
         </div>
       )}
