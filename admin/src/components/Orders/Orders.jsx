@@ -564,7 +564,7 @@ const Orders = ({ onExportOrders }) => {
               })}
             </div>
 
-            <h2 className="text-lg font-medium text-[#1A4331]">
+            <h2 className="text-lg font-medium text-left !text-[#1A4331]">
               Order queue
             </h2>
           </div>

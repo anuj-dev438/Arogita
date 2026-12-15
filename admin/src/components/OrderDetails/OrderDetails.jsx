@@ -567,7 +567,7 @@ const OrderDetails = () => {
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center gap-2 text-sm text-[#647067] hover:text-[#1B4332] mb-4"
+              className="flex items-center gap-2 text-sm text-[#647067] text-left hover:text-[#1B4332] mb-4"
             >
               <ArrowLeft size={17} />
               Back to orders
@@ -577,7 +577,7 @@ const OrderDetails = () => {
               Order Details
             </h1>
 
-            <p className="text-sm text-[#6B7267] mt-1">
+            <p className="text-sm !text-[#6B7267] mt-1">
               Complete information for {order.orderNumber || order.id}
             </p>
           </div>
@@ -613,7 +613,7 @@ const OrderDetails = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
 
           <div className="bg-white border border-[#E6E4DC] rounded-xl p-5">
-            <div className="flex items-center gap-2 text-[#7A8278] text-xs mb-3">
+            <div className="flex items-center gap-2 !text-[#7A8278] text-xs mb-3">
               <Package size={16} />
               ORDER ID
             </div>

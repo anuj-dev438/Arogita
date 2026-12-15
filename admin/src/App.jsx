@@ -213,7 +213,7 @@ export default function App() {
           <ProtectedRoute>
             <AdminLayout title="Subscription Plans">
               <SubscriptionPlan
-                onCreatePlan={() => navigate("/subscription-plans/create")}
+               
               />
             </AdminLayout>
           </ProtectedRoute>

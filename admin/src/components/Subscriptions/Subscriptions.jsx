@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { getAdminSubscriptions } from "../../services/subscriptionService";
+import { useNavigate } from "react-router-dom";
 
 const subscriptionFilterTabs = [
   { id: "all", label: "All" },
@@ -24,7 +25,7 @@ const subscriptionFilterTabs = [
   { id: "cancelled", label: "Cancelled" },
 ];
 
-const Subscriptions = ({ onCreatePlan, onManagePlan }) => {
+const Subscriptions = ({  onManagePlan }) => {
   const [subscriptions, setSubscriptions] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
@@ -33,7 +34,7 @@ const Subscriptions = ({ onCreatePlan, onManagePlan }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-
+const navigate =useNavigate();
   // =====================================
   // FETCH SUBSCRIPTIONS
   // =====================================
@@ -419,13 +420,13 @@ const Subscriptions = ({ onCreatePlan, onManagePlan }) => {
             </button>
 
             <button
-              type="button"
-              onClick={onCreatePlan}
-              className="inline-flex items-center gap-1.5 bg-[#1B4332] hover:bg-[#143326] text-white text-sm font-medium px-5 py-2.5 rounded-lg"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create plan</span>
-            </button>
+  type="button"
+  onClick={() => navigate("/subscription-plans")}
+  className="inline-flex items-center gap-1.5 bg-[#1B4332] hover:bg-[#143326] text-white text-sm font-medium px-5 py-2.5 rounded-lg"
+>
+  <Plus className="w-4 h-4" />
+  <span>Available Plans</span>
+</button>
           </div>
         </div>
 

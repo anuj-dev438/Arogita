@@ -570,7 +570,7 @@ const ProductsStock = ({ onAddProduct, onEditProduct }) => {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 -mt-7">
           <div>
-            <h1 className="!text-3xl font-medium tracking-tight !mb-1 !text-[#1A4331]">
+            <h1 className="!text-3xl font-medium text-left tracking-tight !mb-1 !text-[#1A4331]">
               Products & stock
             </h1>
 
@@ -662,7 +662,7 @@ const ProductsStock = ({ onAddProduct, onEditProduct }) => {
               ))}
             </div>
 
-            <h2 className="text-lg font-medium !text-[#1A4331]">
+            <h2 className="text-lg font-medium text-left !text-[#1A4331]">
               Dairy catalogue
             </h2>
           </div>
