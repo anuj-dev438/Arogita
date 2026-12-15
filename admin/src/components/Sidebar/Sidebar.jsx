@@ -13,6 +13,7 @@ import {
   MoreVertical,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings
 } from "lucide-react";
 
 import { getCurrentUser } from "../../services/authService";
@@ -26,6 +27,7 @@ const navItems = [
   { id: "customers", label: "Customers & support", path: "/customers", icon: Users },
   { id: "wallet", label: "Wallet & refunds", path: "/wallet", icon: Wallet },
   { id: "staff", label: "Staff & roles", path: "/staff", icon: ShieldCheck },
+  { id: "settings", label: "Settings", path: "/settings", icon: Settings },
 ];
 
 const getInitials = (name = "") => {

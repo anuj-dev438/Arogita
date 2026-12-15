@@ -5,7 +5,7 @@ import api from "./api";
 // ADMIN PAYMENT APIs
 // ========================================
 
-// Get all payments with filters
+// Get all payments
 export const getAdminPayments = async (params = {}) => {
   const response = await api.get("/admin/payments", {
     params: {
@@ -19,7 +19,7 @@ export const getAdminPayments = async (params = {}) => {
   return response.data;
 };
 
-// Refund a payment (full or partial)
+// Refund payment (full or partial)
 export const refundPayment = async (paymentId, amount, reason) => {
   const response = await api.post(
     `/admin/payments/${paymentId}/refund`,
@@ -35,20 +35,6 @@ export const refundPayment = async (paymentId, amount, reason) => {
 // ========================================
 // ADMIN WALLET APIs
 // ========================================
-
-// Get wallet transactions
-export const getWalletTransactions = async (params = {}) => {
-  const response = await api.get("/wallet/transactions", {
-    params: {
-      page: 1,
-      limit: 20,
-      sortOrder: "desc",
-      ...params,
-    },
-  });
-
-  return response.data;
-};
 
 // Freeze customer wallet
 export const freezeWallet = async (userId, reason) => {
@@ -89,7 +75,6 @@ export const reverseWalletTransaction = async (
 const walletService = {
   getAdminPayments,
   refundPayment,
-  getWalletTransactions,
   freezeWallet,
   unfreezeWallet,
   reverseWalletTransaction,

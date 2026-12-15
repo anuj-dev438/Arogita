@@ -26,6 +26,7 @@ import AdminSendNotification from "./components/Notification/Notification";
 import SubscriptionPlan from "./components/SubscriptionPlan/SubscriptionPlan";
 import CreateSubscriptionPlan from "./components/CreateSubscriptionPlan/CreateSubscriptionPlan";
 import StopDetails from "./components/StopDetails/StopDetails";
+import Settings from "./components/Settings/Settings";
 
 import "./App.css";
 
@@ -276,6 +277,12 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
+      <Route path="/settings"   element={<>
+      <AdminLayout>
+        <Settings />
+      </AdminLayout>
+      </>}/>
 
       {/* Unknown Route */}
       <Route path="*" element={<Navigate to="/" replace />} />
