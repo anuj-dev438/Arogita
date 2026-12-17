@@ -611,11 +611,11 @@ const SubscriptionPlan = ({ onCreatePlan }) => {
 
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-5">
               <div>
-                <h2 className="text-xl font-bold text-[#1b462e]">
+                <h2 className="text-xl font-bold !text-[#1b462e] text-left">
                   Edit Subscription Plan
                 </h2>
 
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-500 text-left">
                   Update the details of {editingPlan.name}.
                 </p>
               </div>
@@ -630,7 +630,7 @@ const SubscriptionPlan = ({ onCreatePlan }) => {
               </button>
             </div>
 
-            <form onSubmit={handleUpdatePlan} className="space-y-5 p-6">
+            <form onSubmit={handleUpdatePlan} className="space-y-5 p-6 text-left">
 
               {/* PLAN NAME */}
               <div>

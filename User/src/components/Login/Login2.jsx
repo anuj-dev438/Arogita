@@ -189,7 +189,7 @@ const [showPassword,setShowPassword]=useState(false);
 
                 <div className="flex h-[43px] items-center rounded-lg border border-[#D8E1D9] bg-white px-3 focus-within:border-[#32745B]">
                   <input
-                    type={showPassword?"tetx":"password"}
+                    type={showPassword? "text":"password"}
                     name="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

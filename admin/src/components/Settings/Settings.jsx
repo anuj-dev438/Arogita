@@ -813,10 +813,10 @@ const Settings = () => {
               </div>
 
               <div>
-                <h2 className="text-lg font-extrabold text-[#204b34]">
+                <h2 className="text-lg font-extrabold text-left !text-[#204b34]">
                   {activeConfig?.title}
                 </h2>
-                <p className="mt-1 text-xs text-[#89938a]">
+                <p className="mt-1 text-xs !text-[#89938a]">
                   {activeConfig?.description}
                 </p>
               </div>
@@ -849,7 +849,7 @@ const Settings = () => {
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#f0f5ee] text-[#65836b]">
                 <Wrench size={25} />
               </div>
-              <h3 className="mt-4 text-sm font-bold text-[#31543c]">
+              <h3 className="mt-4 text-sm font-bold !text-[#31543c]">
                 No settings found
               </h3>
               <p className="mt-1 text-xs text-[#849087]">
@@ -892,7 +892,7 @@ const Settings = () => {
                           "Configure this platform setting."}
                       </p>
 
-                      <span className="mt-2 inline-block text-[9px] font-bold tracking-wider text-[#9aa49b]">
+                      <span className="mt-2 inline-block text-[9px] text-left font-bold tracking-wider text-[#9aa49b]">
                         KEY: {setting.key}
                       </span>
                     </div>
@@ -923,7 +923,7 @@ const Settings = () => {
                               key: setting.key,
                             })
                           }
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-red-500 transition hover:bg-red-100 disabled:opacity-50"
+                          className="flex h-9 w-9 text-left items-center justify-center rounded-lg border border-red-100 bg-red-50 text-red-500 transition hover:bg-red-100 disabled:opacity-50"
                         >
                           {deletingKey === setting.key ? (
                             <Loader2 size={16} className="animate-spin" />
@@ -937,12 +937,12 @@ const Settings = () => {
 
                   {/* Card Body */}
                   <div className="p-4 sm:p-5">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-left">
                       {renderField(setting, setting.value, [])}
                     </div>
 
                     <div className="mt-5 border-t border-[#edf0e9] pt-4">
-                      <label className="mb-2 block text-xs font-bold text-[#57675b]">
+                      <label className="mb-2 block text-xs font-bold text-left !text-[#57675b]">
                         Setting Description
                       </label>
 

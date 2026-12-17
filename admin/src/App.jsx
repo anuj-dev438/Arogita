@@ -27,9 +27,12 @@ import SubscriptionPlan from "./components/SubscriptionPlan/SubscriptionPlan";
 import CreateSubscriptionPlan from "./components/CreateSubscriptionPlan/CreateSubscriptionPlan";
 import StopDetails from "./components/StopDetails/StopDetails";
 import Settings from "./components/Settings/Settings";
+import DeliveryPartners from "./components/DeliveryPartners/DeliveryPartners";
+import Users from "./components/Users/Users";
 
 import "./App.css";
 
+// Protected Route
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
@@ -48,8 +51,9 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+// Public Route - Login hamesha accessible rahega
 function PublicOnlyRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return (
@@ -57,10 +61,6 @@ function PublicOnlyRoute({ children }) {
         Loading...
       </div>
     );
-  }
-
-  if (user?.role === "ADMIN") {
-    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
@@ -71,7 +71,8 @@ export default function App() {
 
   return (
     <Routes>
-      {/* Staff Login */}
+
+      {/* Login */}
       <Route
         path="/"
         element={
@@ -88,6 +89,18 @@ export default function App() {
           <ProtectedRoute>
             <AdminLayout title="Operations Dashboard">
               <OperationsDashboard />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Users Management */}
+      <Route
+        path="/users"
+        element={
+          <ProtectedRoute>
+            <AdminLayout title="Users Management">
+              <Users />
             </AdminLayout>
           </ProtectedRoute>
         }
@@ -117,19 +130,17 @@ export default function App() {
         }
       />
 
-{/* Stop Details */}
-<Route
-  path="/deliveries/:jobId"
-  element={
-    <ProtectedRoute>
-      <AdminLayout title="Stop Details">
-        <StopDetails />
-      </AdminLayout>
-    </ProtectedRoute>
-  }
-/>
-
-
+      {/* Stop Details */}
+      <Route
+        path="/deliveries/:jobId"
+        element={
+          <ProtectedRoute>
+            <AdminLayout title="Stop Details">
+              <StopDetails />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Orders */}
       <Route
@@ -212,9 +223,7 @@ export default function App() {
         element={
           <ProtectedRoute>
             <AdminLayout title="Subscription Plans">
-              <SubscriptionPlan
-               
-              />
+              <SubscriptionPlan />
             </AdminLayout>
           </ProtectedRoute>
         }
@@ -247,6 +256,18 @@ export default function App() {
         }
       />
 
+      {/* Delivery Partners */}
+      <Route
+        path="/delivery-partners"
+        element={
+          <ProtectedRoute>
+            <AdminLayout title="Delivery Partners">
+              <DeliveryPartners />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Invite Staff */}
       <Route
         path="/invite-staff"
@@ -271,21 +292,31 @@ export default function App() {
         path="/Notifications"
         element={
           <ProtectedRoute>
-            <AdminLayout title="Notification">
+            <AdminLayout title="Notifications">
               <AdminSendNotification />
             </AdminLayout>
           </ProtectedRoute>
         }
       />
 
-      <Route path="/settings"   element={<>
-      <AdminLayout>
-        <Settings />
-      </AdminLayout>
-      </>}/>
+      {/* Settings */}
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <AdminLayout title="Settings">
+              <Settings />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Unknown Route */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
+
     </Routes>
   );
 }

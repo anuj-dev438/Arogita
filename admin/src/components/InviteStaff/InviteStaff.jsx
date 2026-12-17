@@ -217,7 +217,7 @@ const InviteStaff = ({ onClose, onSubmit }) => {
                 />
 
                 <div>
-                  <h3 className="text-sm font-semibold text-[#1B4332]">
+                  <h3 className="text-sm font-semibold text-left text-[#1B4332]">
                     Access permissions
                   </h3>
 

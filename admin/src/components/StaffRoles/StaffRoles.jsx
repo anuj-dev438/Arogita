@@ -1,8 +1,9 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, ListFilter, Plus } from "lucide-react";
+import { Search, ListFilter, Plus,Truck } from "lucide-react";
 import InviteStaff from "../InviteStaff/InviteStaff";
 import api from "../../services/api";
+import { useNavigate } from "react-router-dom";
 
 const extractUsers = (response) => {
   const root = response?.data;
@@ -44,6 +45,7 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
   const [error, setError] = useState("");
 
   const [showInviteStaff, setShowInviteStaff] = useState(false);
+  const navigate=useNavigate();
 
   // Fetch ADMIN and SUPPORT staff
   const fetchStaff = useCallback(async () => {
@@ -274,15 +276,28 @@ const StaffRoles = ({ onEditAccess, onInviteStaff }) => {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowInviteStaff(true)}
-                className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#1B4332] hover:bg-[#143326] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Invite staff</span>
-              </button>
-            </div>
+             
+<div className="flex items-center gap-3 flex-wrap">
+  <button
+    type="button"
+    onClick={() => navigate("/delivery-partners")}
+    className="inline-flex items-center gap-2 border border-[#1B4332] text-[#1B4332] hover:bg-[#EAF1EB] text-sm font-medium px-5 py-2.5 rounded-lg transition-colors"
+  >
+    <Truck className="w-4 h-4" />
+    Delivery Partners
+  </button>
+
+  <button
+    type="button"
+    onClick={() => setShowInviteStaff(true)}
+    className="inline-flex items-center gap-1.5 bg-[#1B4332] hover:bg-[#143326] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors cursor-pointer"
+  >
+    <Plus className="w-4 h-4" />
+    Invite Staff
+  </button>
+</div>
+</div>
+
 
             {/* Statistics */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">

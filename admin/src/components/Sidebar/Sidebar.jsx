@@ -13,7 +13,8 @@ import {
   MoreVertical,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings
+  Settings,
+   MessageCircleWarning,
 } from "lucide-react";
 
 import { getCurrentUser } from "../../services/authService";
@@ -24,7 +25,10 @@ const navItems = [
   { id: "subscriptions", label: "Subscriptions", path: "/subscriptions", icon: Calendar },
   { id: "deliveries", label: "Deliveries", path: "/deliveries", icon: Truck },
   { id: "products", label: "Products & stock", path: "/products", icon: Package },
-  { id: "customers", label: "Customers & support", path: "/customers", icon: Users },
+
+  { id: "users", label: "Users Management", path: "/users", icon: Users },
+  { id: "customers", label: "Customers & support", path: "/customers", icon: MessageCircleWarning },
+
   { id: "wallet", label: "Wallet & refunds", path: "/wallet", icon: Wallet },
   { id: "staff", label: "Staff & roles", path: "/staff", icon: ShieldCheck },
   { id: "settings", label: "Settings", path: "/settings", icon: Settings },

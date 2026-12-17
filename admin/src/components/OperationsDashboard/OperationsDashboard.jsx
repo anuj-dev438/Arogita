@@ -262,7 +262,7 @@ export default function OperationsDashboard() {
             Needs attention
           </h2>
 
-          <div className="mt-3 divide-y divide-[#eef2eb]">
+          <div className="mt-3 divide-y divide-[#eef2eb] text-left">
 
             {attentionItems.map((item) => {
               const Icon = item.icon;
